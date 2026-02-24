@@ -1,0 +1,2506 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>AI Tourism Planner</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a1f2e, #252d3d);
+      padding: 18px 32px;
+      border-bottom: 1px solid #2d3748;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap
+    }
+
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #fff
+    }
+
+    .chip {
+      font-size: .72rem;
+      padding: 2px 9px;
+      border-radius: 99px;
+      font-weight: 600
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 32px;
+      background: #161b27;
+      border-bottom: 1px solid #2d3748;
+      font-size: .8rem
+    }
+
+    #dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ef4444;
+      flex-shrink: 0
+    }
+
+    #dot.on {
+      background: #22c55e
+    }
+
+    #stxt {
+      color: #94a3b8
+    }
+
+    .ping-btn {
+      margin-left: auto;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      padding: 4px 13px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: .77rem
+    }
+
+    .ping-btn:hover {
+      background: #334155
+    }
+
+    .tabs {
+      display: flex;
+      padding: 0 32px;
+      background: #161b27;
+      border-bottom: 1px solid #2d3748;
+      overflow-x: auto
+    }
+
+    .tab {
+      padding: 11px 20px;
+      cursor: pointer;
+      font-size: .84rem;
+      color: #64748b;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      transition: .15s
+    }
+
+    .tab.active {
+      color: #3b82f6;
+      border-bottom-color: #3b82f6;
+      font-weight: 600
+    }
+
+    .tab:hover:not(.active) {
+      color: #94a3b8
+    }
+
+    main {
+      padding: 24px 32px;
+      max-width: 1100px
+    }
+
+    .panel {
+      display: none
+    }
+
+    .panel.active {
+      display: block
+    }
+
+    .card {
+      background: #1a1f2e;
+      border: 1px solid #2d3748;
+      border-radius: 12px;
+      padding: 22px;
+      margin-bottom: 18px
+    }
+
+    .card h2 {
+      font-size: .95rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 7px
+    }
+
+    .fr {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px
+    }
+
+    .fr.s {
+      grid-template-columns: 1fr
+    }
+
+    .fr.t {
+      grid-template-columns: 1fr 1fr 1fr
+    }
+
+    label {
+      font-size: .77rem;
+      color: #94a3b8;
+      display: block;
+      margin-bottom: 4px
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      background: #0f1117;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      padding: 8px 11px;
+      border-radius: 7px;
+      font-size: .84rem;
+      outline: none;
+      transition: .2s
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, .12)
+    }
+
+    .cbg {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 4px
+    }
+
+    .cbg label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      color: #e2e8f0;
+      font-size: .8rem;
+      background: #0f1117;
+      border: 1px solid #334155;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin: 0
+    }
+
+    .cbg input[type=checkbox] {
+      width: auto;
+      margin: 0
+    }
+
+    .btn {
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      padding: 9px 20px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: .86rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: .2s
+    }
+
+    .btn:hover {
+      background: #2563eb
+    }
+
+    .btn:disabled {
+      opacity: .5;
+      cursor: not-allowed
+    }
+
+    .btn-sm {
+      padding: 5px 12px;
+      font-size: .76rem;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: .2s
+    }
+
+    .btn-green {
+      background: #059669;
+      color: #fff
+    }
+
+    .btn-green:hover {
+      background: #047857
+    }
+
+    .btn-red {
+      background: #dc2626;
+      color: #fff
+    }
+
+    .btn-red:hover {
+      background: #b91c1c
+    }
+
+    .btn-yellow {
+      background: #d97706;
+      color: #fff
+    }
+
+    .btn-yellow:hover {
+      background: #b45309
+    }
+
+    .btn-purple {
+      background: #7c3aed;
+      color: #fff
+    }
+
+    .btn-purple:hover {
+      background: #6d28d9
+    }
+
+    .btn-gray {
+      background: #374151;
+      color: #e2e8f0
+    }
+
+    .btn-gray:hover {
+      background: #4b5563
+    }
+
+    .rmeta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px
+    }
+
+    .badge {
+      font-size: .71rem;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-weight: 600
+    }
+
+    .ok {
+      background: #064e3b;
+      color: #34d399
+    }
+
+    .err {
+      background: #450a0a;
+      color: #f87171
+    }
+
+    .info {
+      background: #1e3a5f;
+      color: #93c5fd
+    }
+
+    .warn {
+      background: #451a03;
+      color: #fb923c
+    }
+
+    .alt {
+      background: #3b1f6e;
+      color: #c4b5fd
+    }
+
+    .pinned-badge {
+      background: #065f46;
+      color: #6ee7b7
+    }
+
+    .swapped-badge {
+      background: #1a3a2e;
+      color: #34d399
+    }
+
+    .added-badge {
+      background: #0f4c2a;
+      color: #34d399
+    }
+
+    .warn-banner {
+      background: #451a03;
+      border: 1px solid #92400e;
+      border-radius: 7px;
+      padding: 9px 13px;
+      margin-bottom: 10px;
+      font-size: .81rem;
+      color: #fb923c
+    }
+
+    .ok-banner {
+      background: #064e3b;
+      border: 1px solid #065f46;
+      border-radius: 7px;
+      padding: 9px 13px;
+      margin-bottom: 10px;
+      font-size: .81rem;
+      color: #34d399
+    }
+
+    .day-section {
+      margin-bottom: 24px
+    }
+
+    .day-header {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, #1e3a5f, #1e293b);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .slot-section {
+      margin-bottom: 14px;
+      border-left: 3px solid #1e293b;
+      padding-left: 14px
+    }
+
+    .slot-header {
+      font-size: .78rem;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: 8px
+    }
+
+    .stop-card {
+      background: #0f1117;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 7px;
+      transition: border-color .2s, opacity .3s, transform .3s
+    }
+
+    .stop-card.alt-card {
+      border-color: #3b1f6e
+    }
+
+    .stop-card.pinned-card {
+      border-color: #065f46
+    }
+
+    .stop-card.added-card {
+      border-color: #065f46
+    }
+
+    .stop-card.dragging {
+      opacity: .35;
+      border-style: dashed;
+      border-color: #3b82f6
+    }
+
+    .stop-card.drop-target {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, .4)
+    }
+
+    .stop-card.customizable {
+      cursor: grab
+    }
+
+    .stop-card.customizable:active {
+      cursor: grabbing
+    }
+
+    .customize-banner {
+      background: #1e1a3e;
+      border: 1px solid #7c3aed;
+      border-radius: 8px;
+      padding: 10px 16px;
+      margin-bottom: 14px;
+      font-size: .82rem;
+      color: #c4b5fd;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap
+    }
+
+    .customize-banner strong {
+      color: #a78bfa
+    }
+
+    .stop-time-col {
+      min-width: 80px;
+      text-align: center;
+      flex-shrink: 0
+    }
+
+    .stop-time {
+      color: #3b82f6;
+      font-weight: 700;
+      font-size: .82rem;
+      font-family: monospace
+    }
+
+    .stop-end-time {
+      color: #475569;
+      font-size: .7rem;
+      font-family: monospace
+    }
+
+    .stop-body {
+      flex: 1;
+      min-width: 0
+    }
+
+    .stop-name {
+      font-weight: 600;
+      font-size: .9rem;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap
+    }
+
+    .stop-meta {
+      font-size: .74rem;
+      color: #64748b;
+      margin-top: 3px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap
+    }
+
+    .stop-tip {
+      font-size: .74rem;
+      color: #94a3b8;
+      margin-top: 5px;
+      font-style: italic
+    }
+
+    .stop-fee {
+      font-size: .73rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #1e3a5f;
+      color: #93c5fd;
+      white-space: nowrap;
+      flex-shrink: 0
+    }
+
+    .stop-actions {
+      display: flex;
+      gap: 5px;
+      margin-top: 8px;
+      flex-wrap: wrap
+    }
+
+    .travel-row {
+      font-size: .71rem;
+      color: #475569;
+      padding: 4px 0 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 5px
+    }
+
+    .meal-gap {
+      background: #1a1f2e;
+      border: 1px dashed #2d3748;
+      border-radius: 6px;
+      padding: 7px 14px;
+      margin: 8px 0;
+      font-size: .77rem;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .unsched-section {
+      background: #1a1f2e;
+      border: 1px solid #7c3aed33;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px
+    }
+
+    .unsched-header {
+      font-size: .82rem;
+      font-weight: 600;
+      color: #a78bfa;
+      margin-bottom: 10px
+    }
+
+    .unsched-item {
+      background: #0f1117;
+      border: 1px solid #2d3748;
+      border-radius: 6px;
+      padding: 9px 12px;
+      margin-bottom: 7px
+    }
+
+    .unsched-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px
+    }
+
+    .slot-picker {
+      margin-top: 8px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      animation: fadeIn .15s ease
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-4px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    .slot-picker select {
+      width: auto;
+      padding: 4px 8px;
+      font-size: .76rem
+    }
+
+    .places-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px
+    }
+
+    .place-card {
+      background: #0f1117;
+      border: 1px solid #1e293b;
+      border-radius: 7px;
+      padding: 12px
+    }
+
+    .place-name {
+      font-weight: 600;
+      font-size: .86rem;
+      margin-bottom: 3px
+    }
+
+    .place-meta {
+      font-size: .72rem;
+      color: #64748b
+    }
+
+    .enrich-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px
+    }
+
+    .enrich-item {
+      background: #0f1117;
+      border: 1px solid #1e293b;
+      border-radius: 7px;
+      padding: 9px 12px
+    }
+
+    .enrich-label {
+      font-size: .69rem;
+      color: #64748b;
+      margin-bottom: 3px;
+      text-transform: uppercase;
+      letter-spacing: .04em
+    }
+
+    .enrich-value {
+      font-size: .86rem;
+      color: #e2e8f0;
+      font-weight: 500
+    }
+
+    .w-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 9px
+    }
+
+    .w-card {
+      background: #0f1117;
+      border: 1px solid #1e293b;
+      border-radius: 7px;
+      padding: 11px;
+      text-align: center
+    }
+
+    .raw-toggle {
+      font-size: .74rem;
+      color: #3b82f6;
+      cursor: pointer;
+      margin-top: 10px;
+      display: inline-block
+    }
+
+    .raw-json {
+      margin-top: 7px;
+      background: #0a0e18;
+      border: 1px solid #1e293b;
+      border-radius: 7px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: .73rem;
+      white-space: pre-wrap;
+      color: #86efac;
+      max-height: 320px;
+      overflow-y: auto;
+      display: none
+    }
+
+    .spinner {
+      width: 13px;
+      height: 13px;
+      border: 2px solid rgba(255, 255, 255, .3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      display: inline-block
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    .empty {
+      color: #475569;
+      font-size: .84rem;
+      text-align: center;
+      padding: 28px 0
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .72);
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    .modal {
+      background: #1a1f2e;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 24px;
+      width: 100%;
+      max-width: 520px;
+      position: relative;
+      max-height: 80vh;
+      overflow-y: auto
+    }
+
+    .modal h3 {
+      font-size: .95rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #e2e8f0
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      background: transparent;
+      border: none;
+      color: #64748b;
+      font-size: 1.1rem;
+      cursor: pointer
+    }
+
+    .modal-close:hover {
+      color: #fff
+    }
+
+    .alt-suggestion {
+      background: #0f1117;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color .2s, background .2s
+    }
+
+    .alt-suggestion:hover {
+      border-color: #3b82f6;
+      background: #0d1220
+    }
+
+    .alt-sug-name {
+      font-weight: 600;
+      font-size: .9rem;
+      color: #e2e8f0;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    .alt-sug-meta {
+      font-size: .74rem;
+      color: #64748b;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap
+    }
+
+    .alt-sug-tip {
+      font-size: .73rem;
+      color: #94a3b8;
+      margin-top: 4px;
+      font-style: italic
+    }
+
+    /* Load row */
+    .load-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+      flex-wrap: wrap
+    }
+
+    .load-row input {
+      max-width: 320px;
+      font-size: .82rem
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div style="font-size:1.4rem">🗺️</div>
+    <h1>AI Tourism Planner</h1>
+    <span class="chip" style="background:#3b82f6">v2.6.0</span>
+    <span class="chip" style="background:#7c3aed">Groq</span>
+    <span class="chip" style="background:#0f766e">Llama 3.3 70B</span>
+    <span class="chip" style="background:#0f4c75">Smart Scheduler</span>
+  </header>
+
+  <div class="status-bar">
+    <div id="dot"></div>
+    <span id="stxt">Click Ping</span>
+    <button class="ping-btn" onclick="ping()">&#128308; Ping</button>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab(0)">&#128197; Itinerary</div>
+    <div class="tab" onclick="switchTab(1)">&#128205; Places</div>
+    <div class="tab" onclick="switchTab(2)">&#10024; Enrich</div>
+    <div class="tab" onclick="switchTab(3)">&#9925; Weather</div>
+    <div class="tab" onclick="switchTab(4)">&#128300; Raw</div>
+  </div>
+
+  <main>
+
+    <!-- TAB 0 -->
+    <div class="panel active" id="p0">
+      <div class="card">
+        <h2>&#128197; Generate Smart Itinerary</h2>
+        <div class="fr">
+          <div><label>Destination *</label><input id="g-dest" value="Chennai" /></div>
+          <div><label>Days *</label><input id="g-days" type="number" value="2" min="1" max="14" /></div>
+        </div>
+        <div class="fr t">
+          <div><label>Budget</label>
+            <select id="g-budget">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+          <div><label>Travel Type</label>
+            <select id="g-type">
+              <option value="solo" selected>Solo</option>
+              <option value="couple">Couple</option>
+              <option value="family">Family</option>
+              <option value="group">Group</option>
+            </select>
+          </div>
+          <div><label>Mood</label>
+            <select id="g-mood">
+              <option value="cultural" selected>Cultural</option>
+              <option value="relaxed">Relaxed</option>
+              <option value="adventure">Adventure</option>
+              <option value="spiritual">Spiritual</option>
+              <option value="romantic">Romantic</option>
+              <option value="foodie">Foodie</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-bottom:12px">
+          <label>Interests</label>
+          <div class="cbg">
+            <label><input type="checkbox" value="temples" checked>Temples</label>
+            <label><input type="checkbox" value="beach" checked>Beach</label>
+            <label><input type="checkbox" value="history">History</label>
+            <label><input type="checkbox" value="food" checked>Food</label>
+            <label><input type="checkbox" value="shopping">Shopping</label>
+            <label><input type="checkbox" value="nature">Nature</label>
+            <label><input type="checkbox" value="art">Art & Culture</label>
+            <label><input type="checkbox" value="adventure">Adventure</label>
+          </div>
+        </div>
+        <div class="fr">
+          <div><label>Travel Date (optional)</label><input id="g-date" type="date" /></div>
+          <div style="display:flex;gap:18px;align-items:flex-end;padding-bottom:2px">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.84rem;color:#e2e8f0">
+              <input type="checkbox" id="g-crowd" style="width:auto">Avoid Crowded
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.84rem;color:#e2e8f0">
+              <input type="checkbox" id="g-access" style="width:auto">Accessibility
+            </label>
+          </div>
+        </div>
+
+        <!-- Button row -->
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px">
+          <button class="btn" id="gb" onclick="genItinerary()"><span id="gi">⚡</span> Generate</button>
+          <button class="btn btn-green" id="saveb" onclick="saveItinerary()" style="display:none"><span
+              id="savei">💾</span> Save</button>
+          <button class="btn btn-purple" id="custb" onclick="enterCustomize()" style="display:none"><span
+              id="custi">🛠️</span> Customize</button>
+          <button class="btn btn-yellow" id="savecb" onclick="saveCustomChanges()" style="display:none"><span
+              id="saveci">✅</span> Save Changes</button>
+          <span id="saved-id" style="font-size:.78rem;color:#34d399;margin-left:4px"></span>
+        </div>
+
+        <!-- Load saved itinerary row -->
+        <div class="load-row">
+          <input id="load-id-input" placeholder="📂 Paste itinerary ID to load saved plan..." />
+          <button class="btn btn-gray" id="loadb" onclick="loadItinerary()"><span id="loadi">📂</span> Load</button>
+        </div>
+      </div>
+      <div id="gr"></div>
+    </div>
+
+    <!-- TAB 1 -->
+    <div class="panel" id="p1">
+      <div class="card">
+        <h2>&#128205; Search Places</h2>
+        <div class="fr">
+          <div><label>Destination *</label><input id="sp-d" value="Chennai" /></div>
+          <div><label>Category</label>
+            <select id="sp-c">
+              <option value="tourist_attraction">All</option>
+              <option value="temple">Temple</option>
+              <option value="beach">Beach</option>
+              <option value="museum">Museum</option>
+              <option value="park">Park</option>
+              <option value="food">Food</option>
+              <option value="shopping">Shopping</option>
+              <option value="heritage">Heritage</option>
+            </select>
+          </div>
+        </div>
+        <div class="fr s">
+          <div><label>Limit</label><input id="sp-l" type="number" value="10" min="1" max="30" /></div>
+        </div>
+        <button class="btn" id="spb" onclick="searchPlaces()"><span id="spi">🔍</span> Search</button>
+      </div>
+      <div id="spr"></div>
+    </div>
+
+    <!-- TAB 2 -->
+    <div class="panel" id="p2">
+      <div class="card">
+        <h2>&#10024; Enrich Place</h2>
+        <div class="fr">
+          <div><label>Place Name *</label><input id="ep-n" value="Kapaleeshwarar Temple" /></div>
+          <div><label>City *</label><input id="ep-c" value="Chennai" /></div>
+        </div>
+        <button class="btn" id="epb" onclick="enrichPlace()"><span id="epi">✨</span> Enrich</button>
+      </div>
+      <div id="epr"></div>
+    </div>
+
+    <!-- TAB 3 -->
+    <div class="panel" id="p3">
+      <div class="card">
+        <h2>&#9925; Weather Forecast</h2>
+        <div class="fr">
+          <div><label>City *</label><input id="wc" value="Chennai" /></div>
+          <div><label>Days</label><input id="wd" type="number" value="3" min="1" max="7" /></div>
+        </div>
+        <button class="btn" id="wb" onclick="getWeather()"><span id="wi">⛅</span> Forecast</button>
+      </div>
+      <div id="wr"></div>
+    </div>
+
+    <!-- TAB 4 -->
+    <div class="panel" id="p4">
+      <div class="card">
+        <h2>&#128300; Raw API</h2>
+        <div class="fr">
+          <div><label>Method</label>
+            <select id="rm">
+              <option>GET</option>
+              <option selected>POST</option>
+              <option>PATCH</option>
+            </select>
+          </div>
+          <div><label>Endpoint</label><input id="re" value="/api/itinerary/generate" /></div>
+        </div>
+        <div class="fr s">
+          <div><label>X-User-Id (optional)</label><input id="raw-uid" placeholder="optional" /></div>
+        </div>
+        <div class="fr s">
+          <div><label>Body (JSON)</label>
+            <textarea id="rb"
+              rows="8">{"destination":"Chennai","days":1,"budget":"medium","travel_type":"solo","mood":"cultural","interests":["temples","beach","food"]}</textarea>
+          </div>
+        </div>
+        <button class="btn" id="rawb" onclick="rawReq()"><span id="rawi">🚀</span> Send</button>
+      </div>
+      <div id="rawr"></div>
+    </div>
+
+    <!-- Swap Modal -->
+    <div class="modal-overlay" id="swap-modal" style="display:none" onclick="closeSwapModal(event)">
+      <div class="modal">
+        <button class="modal-close" onclick="closeSwapModal()">✕</button>
+        <h3>🔄 Smart Alternate Suggestions</h3>
+        <div id="swap-replacing" style="font-size:.78rem;color:#64748b;margin-bottom:14px"></div>
+        <div id="swap-results">
+          <div class="empty">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // ═══════════════════════════════════════════════════════════
+    // STATE
+    // ═══════════════════════════════════════════════════════════
+    const BASE = ''
+    const SLOT_ICONS = { morning: '🌅', afternoon: '☀️', evening: '🌇', night: '🌙' }
+    const SLOT_COLORS = { morning: 'fbbf24', afternoon: '34d399', evening: 'f97316', night: 'a78bfa' }
+
+    let _lastItinerary = null
+    let _lastSavedId = null
+    let _customizeEnabled = false
+    let _customizeDirty = false
+    let _swapTargetCard = null
+    let _swapTargetStop = null
+    let _draggedCard = null
+    let _deletedPlaces = []
+    let _addedPlaces = []
+
+    // ═══════════════════════════════════════════════════════════
+    // HELPERS
+    // ═══════════════════════════════════════════════════════════
+    function switchTab(i) {
+      document.querySelectorAll('.tab').forEach((t, j) => t.classList.toggle('active', i === j))
+      document.querySelectorAll('.panel').forEach((p, j) => p.classList.toggle('active', i === j))
+    }
+    async function ping() {
+      const dot = document.getElementById('dot'), txt = document.getElementById('stxt')
+      dot.className = ''; txt.textContent = 'Pinging...'
+      try {
+        const r = await fetch(BASE + '/health'); const d = await r.json()
+        dot.className = 'on'; txt.textContent = `✅ Online — ${d.llm || ''} | ${d.env || ''} | v${d.version || ''}`
+      } catch { dot.className = ''; txt.textContent = '❌ Offline — run: uvicorn main:app --reload' }
+    }
+    function setLoad(bid, iid, on, lbl = '') {
+      const b = document.getElementById(bid), ic = document.getElementById(iid)
+      if (!b) return; b.disabled = on
+      if (on) { ic.className = 'spinner'; ic.textContent = '' }
+      else { ic.className = ''; ic.textContent = lbl }
+    }
+    function metaBar(ok, ms, extras = '') {
+      return `<div class="rmeta"><span class="badge ${ok ? 'ok' : 'err'}">${ok ? '✅ Success' : '❌ Error'}</span><span class="badge info">⏱ ${ms}ms</span>${extras}</div>`
+    }
+    function rawToggle(id) {
+      const el = document.getElementById('rj-' + id)
+      if (el) el.style.display = el.style.display === 'block' ? 'none' : 'block'
+    }
+    function showResult(id, html) { document.getElementById(id).innerHTML = html }
+    function getPlaceName(card) {
+      const nameEl = card.querySelector('.stop-name')
+      if (!nameEl) return ''
+      for (const node of nameEl.childNodes)
+        if (node.nodeType === 3 && node.textContent.trim()) return node.textContent.trim()
+      return nameEl.textContent.trim().split('\n')[0].trim()
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // RENDER ITINERARY
+    // ═══════════════════════════════════════════════════════════
+    function renderItinerary(d, ms) {
+      const m = d.meta || {}
+      let html = metaBar(true, ms,
+        `<span class="badge info">${m.total_places || 0} places</span>` +
+        `<span class="badge info">🗺️ ${m.destination || ''} • ${m.days || ''}d</span>` +
+        (m.unscheduled_count ? `<span class="badge warn">⚠️ ${m.unscheduled_count} unscheduled</span>` : '')
+      )
+      if (d.weather_warnings?.length)
+        d.weather_warnings.forEach(w => html += `<div class="warn-banner">${w}</div>`)
+
+      const byDay = {}
+        ; (d.itinerary || []).forEach(s => { (byDay[s.day] = byDay[s.day] || []).push(s) })
+      const slotInfo = {}
+        ; (d.slot_template || []).forEach(s => { slotInfo[s.slot_id] = { meal_gap: s.meal_gap_after } })
+
+      Object.entries(byDay).sort((a, b) => +a[0] - +b[0]).forEach(([day, stops]) => {
+        html += `<div class="day-section"><div class="day-header">🗓️ Day ${day}</div>`
+        const bySlot = {}
+        stops.forEach(s => { (bySlot[s.slot_name] = bySlot[s.slot_name] || []).push(s) })
+          ;['morning', 'afternoon', 'evening', 'night'].forEach((sn, si, arr) => {
+            if (si > 0) {
+              const gap = slotInfo[`day${day}_${arr[si - 1]}`]?.meal_gap
+              if (gap) html += `<div class="meal-gap">🍽️ ${gap}</div>`
+            }
+            const ss = bySlot[sn]; if (!ss?.length) return
+            const col = SLOT_COLORS[sn] || '94a3b8'
+            html += `<div class="slot-section"><div class="slot-header" style="border-left:3px solid #${col};padding-left:10px">${SLOT_ICONS[sn]} ${sn.toUpperCase()}</div>`
+            ss.forEach((s, idx) => {
+              if (idx > 0 && s.travel_mins_from_prev > 0)
+                html += `<div class="travel-row">🚗 ${s.travel_mins_from_prev} min travel</div>`
+              const fee = s.entry_fee === 0 ? 'Free' : (s.entry_fee ? `₹${s.entry_fee}` : '')
+              let cls = 'stop-card'
+              if (s.is_alternate) cls += ' alt-card'
+              if (s.pinned) cls += ' pinned-card'
+              if (s.added_manually) cls += ' added-card'
+              html += `<div class="${cls}" data-place="${encodeURIComponent(s.place_name || '')}">
+          <div class="stop-time-col">
+            <div class="stop-time">${s.start_time}</div>
+            <div class="stop-end-time">${s.end_time}</div>
+            <div style="font-size:.65rem;color:#475569;margin-top:3px">${s.duration_hrs}h</div>
+          </div>
+          <div class="stop-body">
+            <div class="stop-name">
+              ${s.place_name}
+              ${s.pinned ? '<span class="badge pinned-badge">📌 pinned</span>' : ''}
+              ${s.is_alternate && !s.swapped ? '<span class="badge alt">alt</span>' : ''}
+              ${s.swapped ? '<span class="badge swapped-badge">🔄 swapped</span>' : ''}
+              ${s.added_manually ? '<span class="badge added-badge">➕ added</span>' : ''}
+              ${(s.priority >= 5 && !s.swapped && !s.added_manually) ? '<span class="badge warn">⭐must</span>' : ''}
+            </div>
+            <div class="stop-meta">
+              ${s.category ? `<span>🏷️ ${s.category}</span>` : ''}
+              ${s.lat ? `<span>📍 ${s.lat.toFixed(3)},${s.lon.toFixed(3)}</span>` : ''}
+              ${s.opening_hours ? `<span>⏰ ${s.opening_hours}</span>` : ''}
+            </div>
+            ${s.tip ? `<div class="stop-tip">💡 ${s.tip}</div>` : ''}
+            <div class="stop-actions" style="display:none">
+              <button class="btn-sm btn-red" onclick="deleteStop(this)">🗑 Remove</button>
+              <button class="btn-sm btn-purple" onclick="openSwapModal(this.closest('.stop-card'))">🔄 Swap</button>
+            </div>
+          </div>
+          ${fee ? `<span class="stop-fee">${fee}</span>` : ''}
+        </div>`
+            })
+            html += '</div>'
+          })
+        html += '</div>'
+      })
+
+      // Unscheduled
+      if (d.unscheduled?.length) {
+        html += `<div class="unsched-section"><div class="unsched-header">⚠️ ${d.unscheduled.length} unscheduled — enter Customize mode to add them</div>`
+        d.unscheduled.forEach(u => {
+          const enc = encodeURIComponent(JSON.stringify(u))
+          html += `<div class="unsched-item" id="ui-${encodeURIComponent(u.place_name)}">
+        <div class="unsched-item-row">
+          <div>
+            <strong style="font-size:.86rem">${u.place_name}</strong>
+            <span style="color:#64748b;font-size:.74rem;margin-left:8px">${u.category || ''} • ${u.duration_hrs}h</span>
+            ${u.tip ? `<div style="font-size:.72rem;color:#94a3b8;margin-top:2px;font-style:italic">💡 ${u.tip}</div>` : ''}
+          </div>
+          <div style="display:flex;align-items:center;gap:7px;flex-shrink:0">
+            <span class="badge warn">unscheduled</span>
+            <button class="btn-sm btn-green unsched-add-btn" style="display:none"
+              onclick="addUnscheduledStop(this,'${enc}')">➕ Add</button>
+          </div>
+        </div>
+      </div>`
+        })
+        html += '</div>'
+      }
+
+      html += `<span class="raw-toggle" onclick="rawToggle('gen')">{ } Raw JSON</span>
+         <div class="raw-json" id="rj-gen">${JSON.stringify(d, null, 2)}</div>`
+      showResult('gr', html)
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // ITINERARY FLOW
+    // ═══════════════════════════════════════════════════════════
+
+    // STEP 1 — Generate
+    async function genItinerary() {
+      const ints = [...document.querySelectorAll('.cbg input:checked')].map(c => c.value)
+      const body = {
+        destination: document.getElementById('g-dest').value.trim(),
+        days: +document.getElementById('g-days').value,
+        budget: document.getElementById('g-budget').value,
+        travel_type: document.getElementById('g-type').value,
+        mood: document.getElementById('g-mood').value,
+        interests: ints,
+        travel_dates: document.getElementById('g-date').value || null,
+        avoid_crowded: document.getElementById('g-crowd').checked,
+        accessibility_needs: document.getElementById('g-access').checked
+      }
+      if (!body.destination) { alert('Enter a destination'); return }
+      setLoad('gb', 'gi', true)
+      _resetState()
+      const t0 = Date.now()
+      try {
+        const r = await fetch(BASE + '/api/itinerary/generate', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+        })
+        const d = await r.json(); const ms = Date.now() - t0
+        if (!r.ok) throw d
+        _lastItinerary = d
+        renderItinerary(d, ms)
+        _showBtn('saveb'); _hideBtn('custb'); _hideBtn('savecb')
+        document.getElementById('saved-id').textContent = ''
+      } catch (e) {
+        showResult('gr', metaBar(false, Date.now() - t0) + `<div class="warn-banner">${JSON.stringify(e.detail || e, null, 2)}</div>`)
+      } finally { setLoad('gb', 'gi', false, '⚡ Generate') }
+    }
+
+ async function saveItinerary(){
+  if(!_lastItinerary){alert('Generate first');return}
+  setLoad('saveb','savei',true)
+  try{
+    const r=await fetch(`${BASE}/api/itinerary/save?user_id=test_user_01`,{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(_lastItinerary)
+    })
+    const d=await r.json();if(!r.ok)throw d
+    _lastSavedId=d.itinerary_id
+    // ✅ Auto-fill load input — user can reload without copy-pasting
+    document.getElementById('load-id-input').value=_lastSavedId
+    document.getElementById('saved-id').textContent=`✅ Saved: ${_lastSavedId}`
+    _showBtn('custb');_hideBtn('savecb')
+    _customizeEnabled=false;_customizeDirty=false
+  }catch(e){alert('Save failed: '+JSON.stringify(e.detail||e))}
+  finally{setLoad('saveb','savei',false,'💾 Save')}
+}
+
+async function loadItinerary(){
+  const id=document.getElementById('load-id-input').value.trim()
+  if(!id){alert('Paste an itinerary ID first');return}
+  setLoad('loadb','loadi',true)
+  const t0=Date.now()
+  try{
+    const r=await fetch(`${BASE}/api/itinerary/${encodeURIComponent(id)}`)
+    const raw=await r.json()
+    const ms=Date.now()-t0
+
+    if(!r.ok){
+      throw new Error(`HTTP ${r.status}: ${JSON.stringify(raw.detail||raw)}`)
+    }
+
+    // ── Unwrap whatever structure comes back ───────────────
+    // After backend fix: raw = { success, itinerary: { meta, itinerary:[...], slot_template } }
+    // Belt-and-suspenders: also handles old double-wrapped responses
+    let saved = null
+
+    if(raw.itinerary?.meta){
+      // ✅ Clean case after backend fix
+      saved = raw.itinerary
+    } else if(raw.itinerary?.itinerary?.meta){
+      // Old double-wrapped case from Firestore
+      saved = raw.itinerary.itinerary
+    } else if(raw.meta){
+      // Already the flat object
+      saved = raw
+    } else {
+      throw new Error('Cannot find itinerary data.\n\nGot:\n' + JSON.stringify(raw, null, 2).slice(0, 400))
+    }
+
+    // Must have at least meta + itinerary array
+    if(!saved.meta || !Array.isArray(saved.itinerary)){
+      throw new Error(
+        `Loaded data is missing "meta" or "itinerary" array.\n\nGot keys: ${Object.keys(saved).join(', ')}`
+      )
+    }
+
+    _lastItinerary   = saved
+    _lastSavedId     = id
+    _deletedPlaces   = []
+    _addedPlaces     = []
+    _customizeEnabled = false
+    _customizeDirty   = false
+
+    renderItinerary(saved, ms)
+
+    document.getElementById('saved-id').textContent = `📂 Loaded: ${id}`
+    _showBtn('saveb'); _showBtn('custb'); _hideBtn('savecb')
+
+  }catch(e){
+    showResult('gr',
+      `<div class="warn-banner">
+        <strong>❌ Load failed</strong><br/>
+        <span style="font-size:.78rem">ID: <code>${id}</code></span><br/><br/>
+        <span style="font-family:monospace;font-size:.74rem">${e.message}</span>
+      </div>`)
+  }finally{setLoad('loadb','loadi',false,'📂 Load')}
+}
+
+    // STEP 3 — Enter Customize
+    function enterCustomize() {
+      if (!_lastSavedId) { alert('Save to Firebase first'); return }
+      _customizeEnabled = true; _customizeDirty = false
+      _showBtn('savecb'); _hideBtn('custb')
+      document.getElementById('saved-id').textContent = `🛠️ Customizing: ${_lastSavedId}`
+      if (!document.getElementById('customize-banner')) {
+        const b = document.createElement('div')
+        b.id = 'customize-banner'; b.className = 'customize-banner'
+        b.innerHTML = `<span>🛠️ <strong>Customize Mode ON</strong> — 
+      Drag to reorder &nbsp;·&nbsp; 🔄 Swap with AI suggestion &nbsp;·&nbsp; 
+      🗑 Remove stop &nbsp;·&nbsp; ➕ Add from unscheduled</span>
+      <button class="btn-sm btn-gray" onclick="exitCustomize()">✖ Cancel</button>`
+        const gr = document.getElementById('gr')
+        gr.insertBefore(b, gr.firstChild)
+      }
+      initDragAndDrop()
+      document.querySelectorAll('.stop-actions').forEach(el => el.style.display = 'flex')
+      document.querySelectorAll('.unsched-add-btn').forEach(el => el.style.display = 'inline-flex')
+    }
+
+    // Exit Customize
+    function exitCustomize() {
+      _customizeEnabled = false; _customizeDirty = false
+      _hideBtn('savecb'); _showBtn('custb')
+      document.getElementById('saved-id').textContent = `✅ Saved: ${_lastSavedId}`
+      const b = document.getElementById('customize-banner'); if (b) b.remove()
+      document.querySelectorAll('.stop-card').forEach(c => {
+        c.removeAttribute('draggable')
+        c.classList.remove('customizable', 'dragging', 'drop-target')
+      })
+      document.querySelectorAll('.stop-actions').forEach(el => el.style.display = 'none')
+      document.querySelectorAll('.unsched-add-btn').forEach(el => el.style.display = 'none')
+    }
+
+    // STEP 4 — Save Changes (PATCH)
+    async function saveCustomChanges() {
+      if (!_lastSavedId) { alert('Save first'); return }
+      if (!_customizeDirty) {
+        document.getElementById('saved-id').textContent = `✅ No changes — ${_lastSavedId}`; return
+      }
+      setLoad('savecb', 'saveci', true)
+      const order = [...document.querySelectorAll('.stop-card')].map(c => getPlaceName(c)).filter(Boolean)
+      const updated = JSON.parse(JSON.stringify(_lastItinerary))
+      const reordered = []
+      order.forEach(name => {
+        const m = (updated.itinerary || []).find(s => s.place_name === name)
+        if (m) reordered.push(m)
+      })
+      updated.itinerary = reordered
+      updated.user_customization = {
+        preferred_place_order: order,
+        deleted_places: [..._deletedPlaces],
+        added_places: [..._addedPlaces],
+        updated_at: new Date().toISOString()
+      }
+      try {
+        const r = await fetch(`${BASE}/api/itinerary/update/${encodeURIComponent(_lastSavedId)}`, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updated)
+        })
+        const d = await r.json(); if (!r.ok) throw d
+        _lastItinerary = updated; _customizeDirty = false
+        _deletedPlaces = []; _addedPlaces = []
+        document.getElementById('saved-id').textContent = `✅ Changes saved: ${_lastSavedId}`
+        exitCustomize()
+      } catch (e) { alert('Save failed: ' + JSON.stringify(e.detail || e)) }
+      finally { setLoad('savecb', 'saveci', false, '✅ Save Changes') }
+    }
+
+// ═══════════════════════════════════════════════════════════
+// FEATURE 1 — DELETE STOP (fixed: re-enables unscheduled row)
+// ═══════════════════════════════════════════════════════════
+function deleteStop(btn){
+  if(!_customizeEnabled)return
+  const card=btn.closest('.stop-card')
+  if(!card)return
+  const name=getPlaceName(card)
+  if(!confirm(`Remove "${name}" from itinerary?`))return
+
+  // Was it a manually-added place? Re-enable its unscheduled row
+  const wasAdded=card.querySelector('.badge.added-badge')!==null
+  if(wasAdded){
+    // Remove from _addedPlaces tracking
+    _addedPlaces=_addedPlaces.filter(p=>p!==name)
+    // Re-enable the unscheduled item row
+    const unschedItem=document.getElementById('ui-'+encodeURIComponent(name))
+    if(unschedItem){
+      unschedItem.style.opacity='1'
+      unschedItem.style.pointerEvents='auto'
+      // Reset the Add button
+      const addBtn=unschedItem.querySelector('.unsched-add-btn')
+      if(addBtn){addBtn.disabled=false;addBtn.innerHTML='➕ Add'}
+      // Remove stale slot picker and validation result if open
+      unschedItem.querySelector('.slot-picker')?.remove()
+    }
+  } else {
+    _deletedPlaces.push(name)
+  }
+
+  // Animate out
+  card.style.opacity='0'
+  card.style.transform='translateX(40px)'
+  setTimeout(()=>{
+    card.remove()
+    if(_lastItinerary?.itinerary)
+      _lastItinerary.itinerary=_lastItinerary.itinerary.filter(s=>s.place_name!==name)
+  },300)
+
+  _markDirty()
+}
+   // ═══════════════════════════════════════════════════════════
+// FEATURE 2 — ADD FROM UNSCHEDULED (with constraint check)
+// ═══════════════════════════════════════════════════════════
+function addUnscheduledStop(btn, enc){
+  if(!_customizeEnabled)return
+  const u=JSON.parse(decodeURIComponent(enc))
+  const item=btn.closest('.unsched-item')
+  if(!item)return
+  const existing=item.querySelector('.slot-picker')
+  if(existing){existing.remove();return}
+  const days=_lastItinerary?.meta?.days||1
+  let dayOpts=''
+  for(let i=1;i<=days;i++)dayOpts+=`<option value="${i}">Day ${i}</option>`
+
+  const picker=document.createElement('div')
+  picker.className='slot-picker'
+  const pid=encodeURIComponent(u.place_name)
+  picker.innerHTML=`
+    <select id="pd-${pid}">${dayOpts}</select>
+    <select id="ps-${pid}">
+      <option value="morning">🌅 Morning</option>
+      <option value="afternoon">☀️ Afternoon</option>
+      <option value="evening">🌇 Evening</option>
+      <option value="night">🌙 Night</option>
+    </select>
+    <button class="btn-sm btn-green" id="chk-${pid}" onclick="validateThenAdd(this,'${enc}')">🔍 Check & Add</button>
+    <button class="btn-sm btn-gray" onclick="this.closest('.slot-picker').remove()">✖</button>
+    <div id="vr-${pid}" style="width:100%;margin-top:8px"></div>`
+  item.appendChild(picker)
+}
+
+async function validateThenAdd(btn, enc){
+  const u=JSON.parse(decodeURIComponent(enc))
+  const pid=encodeURIComponent(u.place_name)
+  const day=+document.getElementById(`pd-${pid}`).value
+  const slot=document.getElementById(`ps-${pid}`).value
+  const resultBox=document.getElementById(`vr-${pid}`)
+
+  // Loading state
+  btn.disabled=true
+  btn.innerHTML='<span class="spinner"></span>'
+  resultBox.innerHTML=''
+
+  // Build stops in target slot
+  const slotStops=(_lastItinerary?.itinerary||[])
+    .filter(s=>s.day===day && s.slot_name===slot)
+    .sort((a,b)=>((a.start_time||'00:00')>(b.start_time||'00:00'))?1:-1)
+
+  // Prev stop = last stop in previous slot or previous day last stop
+  const slotOrder=['morning','afternoon','evening','night']
+  const prevSlotIdx=slotOrder.indexOf(slot)-1
+  let prevStop=null
+  if(slotStops.length>0){
+    prevStop=slotStops[slotStops.length-1]
+  } else if(prevSlotIdx>=0){
+    const prevSlotStops=(_lastItinerary?.itinerary||[])
+      .filter(s=>s.day===day && s.slot_name===slotOrder[prevSlotIdx])
+      .sort((a,b)=>((a.start_time||'00:00')>(b.start_time||'00:00'))?1:-1)
+    prevStop=prevSlotStops[prevSlotStops.length-1]||null
+  }
+
+  // Next stop = first stop in next slot
+  const nextSlotIdx=slotOrder.indexOf(slot)+1
+  let nextStop=null
+  if(nextSlotIdx<slotOrder.length){
+    const nextSlotStops=(_lastItinerary?.itinerary||[])
+      .filter(s=>s.day===day && s.slot_name===slotOrder[nextSlotIdx])
+      .sort((a,b)=>((a.start_time||'00:00')>(b.start_time||'00:00'))?1:-1)
+    nextStop=nextSlotStops[0]||null
+  }
+
+  // Compute day_date if travel_dates known
+  let dayDate=null
+  if(_lastItinerary?.meta?.travel_dates){
+    try{
+      const base=new Date(_lastItinerary.meta.travel_dates)
+      base.setDate(base.getDate()+(day-1))
+      dayDate=base.toISOString().slice(0,10)
+    }catch{}
+  }
+
+  try{
+    const r=await fetch(`${BASE}/api/itinerary/validate-place`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        place:          u,
+        target_day:     day,
+        target_slot:    slot,
+        day_date:       dayDate,
+        slot_stops:     slotStops,
+        prev_stop:      prevStop,
+        next_stop:      nextStop,
+        all_stops:      _lastItinerary?.itinerary||[],
+        budget:         _lastItinerary?.meta?.budget||'medium',
+        accessibility_needs: _lastItinerary?.meta?.accessibility_needs||false
+      })
+    })
+    const v=await r.json()
+
+    // ── Render validation result ───────────────────────────
+    let html=''
+
+    if(v.conflicts?.length){
+      html+=`<div style="background:#450a0a;border:1px solid #7f1d1d;border-radius:7px;padding:10px;margin-top:4px">`
+      html+=`<div style="font-size:.78rem;font-weight:700;color:#f87171;margin-bottom:7px">❌ ${v.conflicts.length} conflict${v.conflicts.length>1?'s':''} — cannot add</div>`
+      v.conflicts.forEach(c=>{
+        html+=`<div style="margin-bottom:7px">
+          <div style="font-size:.78rem;font-weight:600;color:#fca5a5">🚫 ${c.message}</div>
+          <div style="font-size:.72rem;color:#f87171;margin-top:2px;line-height:1.5">${c.detail}</div>
+        </div>`
+      })
+      html+=`</div>`
+    }
+
+    if(v.warnings?.length){
+      html+=`<div style="background:#451a03;border:1px solid #92400e;border-radius:7px;padding:10px;margin-top:6px">`
+      html+=`<div style="font-size:.78rem;font-weight:700;color:#fb923c;margin-bottom:7px">⚠️ ${v.warnings.length} warning${v.warnings.length>1?'s':''}</div>`
+      v.warnings.forEach(w=>{
+        html+=`<div style="margin-bottom:7px">
+          <div style="font-size:.78rem;font-weight:600;color:#fdba74">⚠️ ${w.message}</div>
+          <div style="font-size:.72rem;color:#fb923c;margin-top:2px;line-height:1.5">${w.detail}</div>
+        </div>`
+      })
+      html+=`</div>`
+    }
+
+    if(v.valid){
+      const timeHint=v.estimated_start
+        ?`<span style="color:#34d399;font-size:.72rem;margin-left:8px">~${v.estimated_start}–${v.estimated_end}</span>`
+        :''
+      const remainHint=v.remaining_mins_in_slot!=null
+        ?`<span style="color:#64748b;font-size:.72rem;margin-left:8px">${v.remaining_mins_in_slot}min remaining after</span>`
+        :''
+      html+=`<div style="background:#052e16;border:1px solid #065f46;border-radius:7px;padding:9px;margin-top:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:.82rem;font-weight:700;color:#34d399">✅ No conflicts</span>
+        ${timeHint}${remainHint}
+        <button class="btn-sm btn-green" style="margin-left:auto" onclick="confirmAdd(this,'${enc}')">➕ Confirm Add</button>
+      </div>`
+    } else {
+      // Try other slots suggestion
+      const otherSlots=['morning','afternoon','evening','night'].filter(s=>s!==slot)
+      html+=`<div style="font-size:.74rem;color:#64748b;margin-top:8px">
+        💡 Try a different slot: 
+        ${otherSlots.map(s=>`<button class="btn-sm btn-gray" style="margin-right:4px;margin-top:4px" 
+          onclick="document.getElementById('ps-${pid}').value='${s}';validateThenAdd(document.getElementById('chk-${pid}'),'${enc}')">
+          ${s}</button>`).join('')}
+      </div>`
+    }
+
+    resultBox.innerHTML=html
+    btn.disabled=false
+    btn.innerHTML='🔍 Check & Add'
+
+  }catch(e){
+    resultBox.innerHTML=`<div class="warn-banner" style="margin-top:6px">Validation failed: ${e.message||JSON.stringify(e)}</div>`
+    btn.disabled=false
+    btn.innerHTML='🔍 Check & Add'
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// CONFIRM ADD — calculates real start/end times
+// ═══════════════════════════════════════════════════════════
+function confirmAdd(btn, enc){
+  const u=JSON.parse(decodeURIComponent(enc))
+  const pid=encodeURIComponent(u.place_name)
+  const day=+document.getElementById(`pd-${pid}`).value
+  const slot=document.getElementById(`ps-${pid}`).value
+
+  // ── Calculate real start time ─────────────────────────
+  const SLOT_START_MINS={morning:6*60, afternoon:12*60, evening:17*60, night:21*60}
+  const SLOT_END_MINS  ={morning:12*60,afternoon:17*60, evening:21*60, night:24*60}
+
+  // Get all existing stops in this slot sorted by start time
+  const slotStops=(_lastItinerary?.itinerary||[])
+    .filter(s=>s.day===day && s.slot_name===slot && s.start_time && s.start_time!=='--:--')
+    .sort((a,b)=>a.start_time>b.start_time?1:-1)
+
+  const durationMins=Math.round(parseFloat(u.duration_hrs||1)*60)
+  let startMins
+
+  if(slotStops.length>0){
+    // Start after the last stop in this slot + 15min travel
+    const last=slotStops[slotStops.length-1]
+    const [eh,em]=last.end_time.split(':').map(Number)
+    startMins=(eh*60+em)+15
+  } else {
+    // Check DOM for any added card in same slot/day (may have --:-- time)
+    // Fall back to slot start time
+    startMins=SLOT_START_MINS[slot]??6*60
+  }
+
+  // Clamp: don't go past slot end
+  const slotEndMins=SLOT_END_MINS[slot]??24*60
+  if(startMins+durationMins>slotEndMins){
+    startMins=slotEndMins-durationMins
+  }
+
+  const endMins=startMins+durationMins
+  const fmt=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`
+  const startTime=fmt(startMins)
+  const endTime=fmt(endMins)
+
+  // ── Build stop object ─────────────────────────────────
+  const newStop={
+    ...u,
+    day,
+    slot_name:      slot,
+    start_time:     startTime,
+    end_time:       endTime,
+    travel_mins_from_prev: 15,
+    is_alternate:   false,
+    added_manually: true
+  }
+  if(_lastItinerary?.itinerary)_lastItinerary.itinerary.push(newStop)
+  _addedPlaces.push(u.place_name)
+
+  // ── Build card HTML with real times ───────────────────
+  const fee=u.entry_fee===0?'Free':(u.entry_fee?`₹${u.entry_fee}`:'')
+  const cardHTML=`
+    <div class="stop-card customizable added-card"
+         draggable="true"
+         data-place="${encodeURIComponent(u.place_name||'')}">
+      <div class="stop-time-col">
+        <div class="stop-time">${startTime}</div>
+        <div class="stop-end-time">${endTime}</div>
+        <div style="font-size:.65rem;color:#475569;margin-top:3px">${u.duration_hrs||1}h</div>
+      </div>
+      <div class="stop-body">
+        <div class="stop-name">
+          ${u.place_name}
+          <span class="badge added-badge">➕ added</span>
+        </div>
+        <div class="stop-meta">
+          ${u.category?`<span>🏷️ ${u.category}</span>`:''}
+          ${u.opening_hours?`<span>⏰ ${u.opening_hours}</span>`:''}
+          <span>📍 Day ${day} · ${slot}</span>
+        </div>
+        ${u.tip?`<div class="stop-tip">💡 ${u.tip}</div>`:''}
+        <div class="stop-actions" style="display:flex">
+          <button class="btn-sm btn-red" onclick="deleteStop(this)">🗑 Remove</button>
+          <button class="btn-sm btn-purple" onclick="openSwapModal(this.closest('.stop-card'))">🔄 Swap</button>
+        </div>
+      </div>
+      ${fee?`<span class="stop-fee">${fee}</span>`:''}
+    </div>`
+
+  // ── Inject into correct slot section ──────────────────
+  let target=null
+  document.querySelectorAll('.slot-section').forEach(sec=>{
+    const hdr=sec.querySelector('.slot-header')
+    if(hdr&&hdr.textContent.toLowerCase().includes(slot)){
+      const ds=sec.closest('.day-section')
+      if(ds?.querySelector('.day-header')?.textContent.includes(`Day ${day}`))
+        target=sec
+    }
+  })
+  if(target)target.insertAdjacentHTML('beforeend',cardHTML)
+  else document.querySelector('.day-section')?.insertAdjacentHTML('beforeend',cardHTML)
+
+  // ── Attach drag listeners ─────────────────────────────
+  const newCard=document.querySelector(
+    `.stop-card[data-place="${encodeURIComponent(u.place_name||'')}"]`
+  )
+  if(newCard){
+    newCard.addEventListener('dragstart',onDragStart)
+    newCard.addEventListener('dragover',onDragOver)
+    newCard.addEventListener('dragend',onDragEnd)
+    newCard.addEventListener('drop',onDrop)
+  }
+
+  // ── Dim the unscheduled row (but keep id so delete can restore it) ──
+  const item=btn.closest('.unsched-item')
+  if(item){
+    item.style.opacity='.4'
+    item.style.pointerEvents='none'
+    item.querySelector('.slot-picker')?.remove()
+  }
+
+  _markDirty()
+}
+    function initDragAndDrop() {
+      document.querySelectorAll('.stop-card').forEach(card => {
+        card.setAttribute('draggable', 'true')
+        card.classList.add('customizable')
+        card.removeEventListener('dragstart', onDragStart)
+        card.removeEventListener('dragover', onDragOver)
+        card.removeEventListener('dragend', onDragEnd)
+        card.removeEventListener('drop', onDrop)
+        card.addEventListener('dragstart', onDragStart)
+        card.addEventListener('dragover', onDragOver)
+        card.addEventListener('dragend', onDragEnd)
+        card.addEventListener('drop', onDrop)
+      })
+    }
+    function onDragStart(e) {
+      _draggedCard = e.currentTarget
+      _draggedCard.classList.add('dragging')
+      e.dataTransfer.effectAllowed = 'move'
+      e.dataTransfer.setData('text/plain', 'move')
+    }
+    function onDragOver(e) {
+      e.preventDefault()
+      if (!_draggedCard) return
+      const t = e.currentTarget
+      if (t === _draggedCard || !t.classList.contains('stop-card')) return
+      document.querySelectorAll('.stop-card.drop-target').forEach(c => c.classList.remove('drop-target'))
+      t.classList.add('drop-target')
+      const rect = t.getBoundingClientRect()
+      const con = t.parentNode
+      if (e.clientY - rect.top < rect.height / 2) con.insertBefore(_draggedCard, t)
+      else con.insertBefore(_draggedCard, t.nextSibling)
+    }
+    function onDrop(e) { e.preventDefault() }
+    function onDragEnd() {
+      if (_draggedCard) _draggedCard.classList.remove('dragging')
+      document.querySelectorAll('.stop-card.drop-target').forEach(c => c.classList.remove('drop-target'))
+      _draggedCard = null
+      _markDirty()
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // SWAP / SMART ALTERNATES
+    // ═══════════════════════════════════════════════════════════
+    async function openSwapModal(card) {
+      if (!_customizeEnabled) return
+      _swapTargetCard = card
+      const name = getPlaceName(card)
+      _swapTargetStop = (_lastItinerary?.itinerary || []).find(s => s.place_name === name) || { place_name: name }
+      document.getElementById('swap-replacing').innerHTML =
+        `Replacing: <strong style="color:#e2e8f0">${name}</strong>&nbsp;<span class="badge info">${_swapTargetStop.slot_name || ''}</span>`
+      document.getElementById('swap-results').innerHTML =
+        '<div class="empty"><span class="spinner" style="display:inline-block;margin-right:8px"></span>Getting AI suggestions...</div>'
+      document.getElementById('swap-modal').style.display = 'flex'
+      const dest = _lastItinerary?.meta?.destination || document.getElementById('g-dest').value.trim()
+      const scheduled = (_lastItinerary?.itinerary || []).filter(s => s.place_name !== name)
+      try {
+        const r = await fetch(`${BASE}/api/itinerary/suggest`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            destination: dest,
+            slot_name: _swapTargetStop.slot_name || 'morning',
+            current_stop: _swapTargetStop,
+            scheduled_places: scheduled,
+            free_slots: ['morning', 'afternoon', 'evening', 'night']
+          })
+        })
+        const d = await r.json(); if (!r.ok) throw d
+        if (!d.alternates?.length) {
+          document.getElementById('swap-results').innerHTML = '<div class="empty">No suggestions found. Try again.</div>'
+          return
+        }
+        let html = `<div style="font-size:.74rem;color:#64748b;margin-bottom:10px">Click a suggestion to replace the stop</div>`
+        d.alternates.forEach(alt => {
+          const fee = alt.entry_fee === 0 ? 'Free' : (alt.entry_fee ? `₹${alt.entry_fee}` : '')
+          const enc = encodeURIComponent(JSON.stringify(alt))
+          html += `<div class="alt-suggestion" onclick="applySwap(JSON.parse(decodeURIComponent('${enc}')))">
+        <div class="alt-sug-name">${alt.place_name}${fee ? `<span class="stop-fee">${fee}</span>` : ''}</div>
+        <div class="alt-sug-meta">
+          ${alt.category ? `<span>🏷️ ${alt.category}</span>` : ''}
+          ${alt.opening_hours ? `<span>⏰ ${alt.opening_hours}</span>` : ''}
+          ${alt.duration_hrs ? `<span>⏱ ${alt.duration_hrs}h</span>` : ''}
+        </div>
+        ${alt.tip ? `<div class="alt-sug-tip">💡 ${alt.tip}</div>` : ''}
+      </div>`
+        })
+        document.getElementById('swap-results').innerHTML = html
+      } catch (e) {
+        document.getElementById('swap-results').innerHTML = `<div class="warn-banner">Failed: ${JSON.stringify(e.detail || e)}</div>`
+      }
+    }
+    function applySwap(alt) {
+      if (!_swapTargetCard || !_swapTargetStop) return
+      const fee = alt.entry_fee === 0 ? 'Free' : (alt.entry_fee ? `₹${alt.entry_fee}` : '')
+      _swapTargetCard.outerHTML = `
+    <div class="stop-card customizable" draggable="true" data-place="${encodeURIComponent(alt.place_name || '')}">
+      <div class="stop-time-col">
+        <div class="stop-time">${_swapTargetStop.start_time || '--:--'}</div>
+        <div class="stop-end-time">${_swapTargetStop.end_time || '--:--'}</div>
+        <div style="font-size:.65rem;color:#475569;margin-top:3px">${alt.duration_hrs || 1}h</div>
+      </div>
+      <div class="stop-body">
+        <div class="stop-name">
+          ${alt.place_name}
+          <span class="badge swapped-badge">🔄 swapped</span>
+        </div>
+        <div class="stop-meta">
+          ${alt.category ? `<span>🏷️ ${alt.category}</span>` : ''}
+          ${alt.opening_hours ? `<span>⏰ ${alt.opening_hours}</span>` : ''}
+        </div>
+        ${alt.tip ? `<div class="stop-tip">💡 ${alt.tip}</div>` : ''}
+        <div class="stop-actions" style="display:flex">
+          <button class="btn-sm btn-red" onclick="deleteStop(this)">🗑 Remove</button>
+          <button class="btn-sm btn-purple" onclick="openSwapModal(this.closest('.stop-card'))">🔄 Swap</button>
+        </div>
+      </div>
+      ${fee ? `<span class="stop-fee">${fee}</span>` : ''}
+    </div>`
+      const idx = (_lastItinerary?.itinerary || []).findIndex(s => s.place_name === _swapTargetStop.place_name)
+      if (idx !== -1) _lastItinerary.itinerary[idx] = { ..._swapTargetStop, ...alt, is_alternate: true, swapped: true }
+      const newCard = document.querySelector(`.stop-card[data-place="${encodeURIComponent(alt.place_name || '')}"]`)
+      if (newCard && _customizeEnabled) {
+        newCard.addEventListener('dragstart', onDragStart)
+        newCard.addEventListener('dragover', onDragOver)
+        newCard.addEventListener('dragend', onDragEnd)
+        newCard.addEventListener('drop', onDrop)
+      }
+      _markDirty()
+      closeSwapModal()
+    }
+    function closeSwapModal(e) {
+      if (e && e.target !== document.getElementById('swap-modal')) return
+      document.getElementById('swap-modal').style.display = 'none'
+      _swapTargetCard = null; _swapTargetStop = null
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // OTHER TABS
+    // ═══════════════════════════════════════════════════════════
+    async function searchPlaces() {
+      const dest = document.getElementById('sp-d').value.trim()
+      const cat = document.getElementById('sp-c').value
+      const lim = document.getElementById('sp-l').value
+      if (!dest) { alert('Enter destination'); return }
+      setLoad('spb', 'spi', true); const t0 = Date.now()
+      try {
+        const r = await fetch(`${BASE}/api/places/search?destination=${encodeURIComponent(dest)}&category=${cat}&limit=${lim}`)
+        const d = await r.json(); const ms = Date.now() - t0; if (!r.ok) throw d
+        let html = metaBar(true, ms, `<span class="badge info">${d.count} found</span>`)
+        if (!d.count) html += `<div class="empty">🔍 No results.</div>`
+        else {
+          html += '<div class="places-grid">'
+          d.places.forEach(p => { html += `<div class="place-card"><div class="place-name">${p.place_name}</div><div class="place-meta">${p.address ? `<div>📍 ${p.address}</div>` : ''} ${p.rating ? `<div>⭐ ${p.rating}</div>` : ''}</div></div>` })
+          html += '</div>'
+        }
+        html += `<span class="raw-toggle" onclick="rawToggle('sp')">{ } Raw JSON</span><div class="raw-json" id="rj-sp">${JSON.stringify(d, null, 2)}</div>`
+        showResult('spr', html)
+      } catch (e) { showResult('spr', metaBar(false, Date.now() - t0) + `<div class="warn-banner">${JSON.stringify(e.detail || e, null, 2)}</div>`) }
+      finally { setLoad('spb', 'spi', false, '🔍 Search') }
+    }
+    async function enrichPlace() {
+      const name = document.getElementById('ep-n').value.trim()
+      const city = document.getElementById('ep-c').value.trim()
+      if (!name || !city) { alert('Enter place and city'); return }
+      setLoad('epb', 'epi', true); const t0 = Date.now()
+      try {
+        const r = await fetch(BASE + '/api/places/enrich', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ place_name: name, city }) })
+        const d = await r.json(); const ms = Date.now() - t0; if (!r.ok) throw d
+        let html = metaBar(true, ms, `<span class="badge info">${name}</span>`)
+        html += '<div class="enrich-grid">'
+        const F = [['opening_hours', '⏰ Hours'], ['closed_on', '🚪 Closed'], ['entry_fee_indian', '🇮🇳 Indian Fee'], ['entry_fee_foreign', '🌍 Foreign Fee'], ['best_time_to_visit', '☀️ Best Time'], ['avg_visit_duration_hrs', '⏱ Duration'], ['local_tip', '💡 Tip'], ['nearby_food', '🍽️ Food']]
+        F.forEach(([k, l]) => {
+          const v = d[k]; if (v == null) return
+          const val = Array.isArray(v) ? v.join(', ') : (k.includes('fee') && typeof v === 'number' ? `₹${v}` : v)
+          html += `<div class="enrich-item"><div class="enrich-label">${l}</div><div class="enrich-value">${val}</div></div>`
+        })
+        html += `</div><span class="raw-toggle" onclick="rawToggle('ep')">{ } Raw JSON</span><div class="raw-json" id="rj-ep">${JSON.stringify(d, null, 2)}</div>`
+        showResult('epr', html)
+      } catch (e) { showResult('epr', metaBar(false, Date.now() - t0) + `<div class="warn-banner">${JSON.stringify(e.detail || e, null, 2)}</div>`) }
+      finally { setLoad('epb', 'epi', false, '✨ Enrich') }
+    }
+    async function getWeather() {
+      const city = document.getElementById('wc').value.trim()
+      const days = document.getElementById('wd').value
+      if (!city) { alert('Enter city'); return }
+      setLoad('wb', 'wi', true); const t0 = Date.now()
+      try {
+        const r = await fetch(`${BASE}/api/weather/forecast?city=${encodeURIComponent(city)}&days=${days}`)
+        const d = await r.json(); const ms = Date.now() - t0; if (!r.ok) throw d
+        let html = metaBar(true, ms, `<span class="badge ${d.has_warnings ? 'warn' : 'ok'}">${d.has_warnings ? '⚠️ Warnings' : '✅ Clear'}</span>`)
+        if (d.warnings?.length) d.warnings.forEach(w => html += `<div class="warn-banner">${w}</div>`)
+        if (!d.forecast?.length) html += `<div class="empty">Add OPENWEATHER_API_KEY to .env</div>`
+        else {
+          html += '<div class="w-grid">'
+          d.forecast.forEach(f => {
+            html += `<div class="w-card" style="${f.warning ? 'border-color:#92400e' : ''}">
+          <div style="font-size:.73rem;color:#64748b">${f.date}</div>
+          <div style="font-size:1.05rem;font-weight:700">${Math.round(f.temp_min)}°–${Math.round(f.temp_max)}°C</div>
+          <div style="font-size:.73rem;color:#94a3b8">${f.conditions?.join(', ') || ''}</div>
+          ${f.warning ? '<div style="font-size:.68rem;color:#fb923c;margin-top:5px">⚠️</div>' : ''}
+        </div>`
+          })
+          html += '</div>'
+        }
+        html += `<span class="raw-toggle" onclick="rawToggle('w')">{ } Raw JSON</span><div class="raw-json" id="rj-w">${JSON.stringify(d, null, 2)}</div>`
+        showResult('wr', html)
+      } catch (e) { showResult('wr', metaBar(false, Date.now() - t0) + `<div class="warn-banner">${JSON.stringify(e.detail || e, null, 2)}</div>`) }
+      finally { setLoad('wb', 'wi', false, '⛅ Forecast') }
+    }
+    async function rawReq() {
+      const m = document.getElementById('rm').value
+      const e = document.getElementById('re').value.trim()
+      const b = document.getElementById('rb').value.trim()
+      const uid = document.getElementById('raw-uid').value.trim()
+      setLoad('rawb', 'rawi', true); const t0 = Date.now()
+      try {
+        const opts = { method: m, headers: {} }
+        if (uid) opts.headers['X-User-Id'] = uid
+        if (['POST', 'PUT', 'PATCH'].includes(m) && b) { opts.headers['Content-Type'] = 'application/json'; opts.body = b }
+        const r = await fetch(BASE + e, opts); const d = await r.json(); const ms = Date.now() - t0
+        let html = metaBar(r.ok, ms, `<span class="badge info">HTTP ${r.status}</span>`)
+        html += `<div class="raw-json" style="display:block">${JSON.stringify(d, null, 2)}</div>`
+        showResult('rawr', html)
+      } catch (e2) { showResult('rawr', metaBar(false, Date.now() - t0) + `<div class="warn-banner">${e2.message}</div>`) }
+      finally { setLoad('rawb', 'rawi', false, '🚀 Send') }
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // UTILS
+    // ═══════════════════════════════════════════════════════════
+    function _showBtn(id) { document.getElementById(id).style.display = 'inline-flex' }
+    function _hideBtn(id) { document.getElementById(id).style.display = 'none' }
+    function _markDirty() {
+      _customizeDirty = true
+      document.getElementById('saved-id').textContent = `⚠️ Unsaved changes — ${_lastSavedId}`
+    }
+    function _resetState() {
+      _lastItinerary = null; _lastSavedId = null
+      _customizeEnabled = false; _customizeDirty = false
+      _deletedPlaces = []; _addedPlaces = []
+      _hideBtn('saveb'); _hideBtn('custb'); _hideBtn('savecb')
+    }
+
+    window.addEventListener('load', () => setTimeout(ping, 400))
+  </script>
+  <!-- ═══════════════════════════════════════════════════════════
+     CHATBOT WIDGET
+════════════════════════════════════════════════════════════ -->
+<style>
+#chat-bubble{position:fixed;bottom:28px;right:28px;width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:1.4rem;cursor:pointer;box-shadow:0 4px 20px rgba(59,130,246,.5);z-index:998;transition:transform .2s}
+#chat-bubble:hover{transform:scale(1.1)}
+#chat-panel{position:fixed;bottom:96px;right:28px;width:370px;max-height:560px;background:#1a1f2e;border:1px solid #334155;border-radius:16px;display:none;flex-direction:column;z-index:997;box-shadow:0 8px 40px rgba(0,0,0,.6);overflow:hidden}
+#chat-panel.open{display:flex}
+#chat-head{background:linear-gradient(135deg,#1e3a5f,#2d1b69);padding:14px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #334155}
+#chat-head .avatar{width:32px;height:32px;border-radius:50%;background:#3b82f6;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+#chat-head h3{font-size:.88rem;font-weight:700;color:#fff;flex:1}
+#chat-head span{font-size:.7rem;color:#34d399}
+#chat-close{background:none;border:none;color:#64748b;cursor:pointer;font-size:1rem;padding:4px}
+#chat-close:hover{color:#fff}
+#chat-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:200px}
+#chat-msgs::-webkit-scrollbar{width:4px}
+#chat-msgs::-webkit-scrollbar-thumb{background:#334155;border-radius:4px}
+.chat-msg{display:flex;gap:8px;align-items:flex-start;animation:msgIn .2s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.chat-msg.bot .bubble{background:#0f1117;border:1px solid #1e293b;color:#e2e8f0;border-radius:4px 12px 12px 12px}
+.chat-msg.user{flex-direction:row-reverse}
+.chat-msg.user .bubble{background:#1e3a5f;color:#93c5fd;border-radius:12px 4px 12px 12px;text-align:right}
+.bubble{padding:9px 12px;font-size:.82rem;line-height:1.55;max-width:280px}
+.bubble strong{color:#fff}
+.bubble .change-row{font-size:.74rem;color:#94a3b8;margin-top:5px;padding-top:5px;border-top:1px solid #1e293b}
+.bubble .change-row span{color:#34d399}
+.bot-avatar{width:26px;height:26px;border-radius:50%;background:#3b82f6;display:flex;align-items:center;justify-content:center;font-size:.8rem;flex-shrink:0;margin-top:2px}
+.typing{display:flex;gap:4px;padding:12px;align-items:center}
+.typing span{width:7px;height:7px;border-radius:50%;background:#475569;animation:blink 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+#chat-choices{padding:10px 12px;border-top:1px solid #1e293b;display:flex;flex-direction:column;gap:6px}
+.choice-label{font-size:.68rem;color:#475569;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.choices-grid{display:flex;flex-wrap:wrap;gap:6px}
+.choice-btn{background:#0f1117;border:1px solid #334155;color:#e2e8f0;padding:6px 11px;border-radius:8px;cursor:pointer;font-size:.78rem;transition:.15s;display:flex;align-items:center;gap:5px}
+.choice-btn:hover{border-color:#3b82f6;background:#0d1220;color:#93c5fd}
+.choice-btn:disabled{opacity:.4;cursor:not-allowed}
+#chat-swap-row{display:none;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0 2px}
+#chat-swap-row select{flex:1;background:#0f1117;border:1px solid #334155;color:#e2e8f0;padding:5px 8px;border-radius:6px;font-size:.78rem}
+#chat-swap-row button{background:#7c3aed;color:#fff;border:none;padding:5px 12px;border-radius:6px;cursor:pointer;font-size:.78rem;font-weight:600}
+</style>
+
+<!-- Bubble -->
+<div id="chat-bubble" title="Trip Assistant">🤖</div>
+
+<!-- Panel -->
+<div id="chat-panel">
+  <div id="chat-head">
+    <div class="avatar">🤖</div>
+    <div>
+      <h3>Trip Assistant</h3>
+      <span>● AI-powered replanning</span>
+    </div>
+    <button id="chat-close" onclick="toggleChat()">✕</button>
+  </div>
+
+  <div id="chat-msgs">
+    <!-- messages injected here -->
+  </div>
+
+  <div id="chat-choices">
+    <div class="choice-label">What would you like to do?</div>
+    <div class="choices-grid">
+      <button class="choice-btn" id="c-weather" onclick="chatWeather()">🌧 Check Weather &amp; Replan</button>
+      <button class="choice-btn" id="c-extend"  onclick="chatExtendPrompt()">➕ Extend My Day</button>
+      <button class="choice-btn" id="c-swap"    onclick="chatSwapPrompt()">🔄 Swap Two Days</button>
+      <button class="choice-btn" id="c-summary" onclick="chatSummary()">📋 Summarize My Plan</button>
+      <button class="choice-btn" id="c-unsched" onclick="chatUnscheduled()">📌 What's Unscheduled?</button>
+    </div>
+    <!-- Dynamic sub-row for extend/swap inputs -->
+    <div id="chat-swap-row">
+      <select id="cs-da"></select>
+      <span style="color:#64748b;font-size:.8rem">↔</span>
+      <select id="cs-db"></select>
+      <button onclick="chatSwapConfirm()">Swap ↔</button>
+    </div>
+    <div id="chat-extend-row" style="display:none;gap:6px;flex-wrap:wrap;padding:6px 0 2px">
+      <select id="ce-day" style="background:#0f1117;border:1px solid #334155;color:#e2e8f0;padding:5px 8px;border-radius:6px;font-size:.78rem;flex:1"></select>
+      <select id="ce-slot" style="background:#0f1117;border:1px solid #334155;color:#e2e8f0;padding:5px 8px;border-radius:6px;font-size:.78rem;flex:1">
+        <option value="morning">🌅 Morning</option>
+        <option value="afternoon">☀️ Afternoon</option>
+        <option value="evening" selected>🌇 Evening</option>
+        <option value="night">🌙 Night</option>
+      </select>
+      <select id="ce-mins" style="background:#0f1117;border:1px solid #334155;color:#e2e8f0;padding:5px 8px;border-radius:6px;font-size:.78rem">
+        <option value="30">+30 min</option>
+        <option value="60" selected>+1 hour</option>
+        <option value="90">+90 min</option>
+        <option value="120">+2 hours</option>
+      </select>
+      <button style="background:#059669;color:#fff;border:none;padding:5px 12px;border-radius:6px;cursor:pointer;font-size:.78rem;font-weight:600" onclick="chatExtendConfirm()">➕ Extend</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ CHAT WIDGET ═══════════════ -->
+<style>
+#cb{
+  position:fixed;bottom:28px;right:28px;
+  width:56px;height:56px;border-radius:50%;
+  background:linear-gradient(135deg,#3b82f6,#7c3aed);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.5rem;cursor:pointer;z-index:9999;
+  box-shadow:0 4px 24px rgba(59,130,246,.55);
+  border:none;transition:transform .2s;
+  user-select:none;
+}
+#cb:hover{transform:scale(1.12)}
+
+#cp{
+  position:fixed;bottom:96px;right:28px;
+  width:370px;max-height:570px;
+  background:#1a1f2e;border:1px solid #334155;
+  border-radius:16px;z-index:9998;
+  box-shadow:0 8px 40px rgba(0,0,0,.7);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+  /* hidden by default */
+  opacity:0;pointer-events:none;
+  transform:translateY(16px) scale(.97);
+  transition:opacity .2s ease,transform .2s ease;
+}
+#cp.show{
+  opacity:1;pointer-events:all;
+  transform:translateY(0) scale(1);
+}
+
+/* Header */
+#cp-head{
+  background:linear-gradient(135deg,#1e3a5f,#2d1b69);
+  padding:13px 16px;display:flex;align-items:center;gap:10px;
+  border-bottom:1px solid #2d3748;flex-shrink:0;
+}
+#cp-head .av{
+  width:34px;height:34px;border-radius:50%;
+  background:#3b82f6;display:flex;align-items:center;
+  justify-content:center;font-size:1.1rem;flex-shrink:0;
+}
+#cp-head h3{flex:1;font-size:.88rem;font-weight:700;color:#fff;margin:0}
+#cp-head p{font-size:.7rem;color:#34d399;margin:0}
+#cp-x{background:none;border:none;color:#64748b;
+  cursor:pointer;font-size:1.1rem;padding:4px 6px;line-height:1}
+#cp-x:hover{color:#fff}
+
+/* Messages */
+#cp-msgs{
+  flex:1;overflow-y:auto;
+  padding:14px;display:flex;flex-direction:column;gap:10px;
+  min-height:160px;
+}
+#cp-msgs::-webkit-scrollbar{width:3px}
+#cp-msgs::-webkit-scrollbar-thumb{background:#334155;border-radius:4px}
+
+.cm{display:flex;gap:8px;align-items:flex-start;
+  animation:cm-in .18s ease}
+@keyframes cm-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.cm-av{width:26px;height:26px;border-radius:50%;background:#3b82f6;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;flex-shrink:0;margin-top:2px}
+.cm .bbl{
+  background:#0f1117;border:1px solid #1e293b;color:#e2e8f0;
+  border-radius:4px 12px 12px 12px;
+  padding:9px 12px;font-size:.82rem;line-height:1.55;max-width:280px;
+}
+.cm.usr{flex-direction:row-reverse}
+.cm.usr .bbl{
+  background:#1e3a5f;color:#93c5fd;
+  border-radius:12px 4px 12px 12px;text-align:right;
+}
+.typing-dots{display:flex;gap:4px;padding:4px 0}
+.typing-dots span{
+  width:7px;height:7px;border-radius:50%;
+  background:#475569;animation:td 1.2s infinite;
+}
+.typing-dots span:nth-child(2){animation-delay:.2s}
+.typing-dots span:nth-child(3){animation-delay:.4s}
+@keyframes td{0%,80%,100%{opacity:.2}40%{opacity:1}}
+
+/* Change rows inside bubble */
+.chg{
+  font-size:.73rem;color:#94a3b8;
+  margin-top:5px;padding-top:5px;
+  border-top:1px solid #1e293b;line-height:1.6;
+}
+
+/* Choices area */
+#cp-choices{
+  border-top:1px solid #1e293b;padding:10px 12px;
+  flex-shrink:0;display:flex;flex-direction:column;gap:6px;
+}
+.cl{font-size:.68rem;color:#475569;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.cg{display:flex;flex-wrap:wrap;gap:6px}
+.cbtn{
+  background:#0f1117;border:1px solid #334155;color:#e2e8f0;
+  padding:6px 11px;border-radius:8px;cursor:pointer;
+  font-size:.78rem;transition:.15s;
+  display:inline-flex;align-items:center;gap:5px;
+}
+.cbtn:hover{border-color:#3b82f6;color:#93c5fd;background:#0d1220}
+.cbtn:disabled{opacity:.4;cursor:not-allowed}
+
+/* Inline controls */
+.ctrl-row{
+  display:none;gap:6px;flex-wrap:wrap;
+  padding:4px 0 2px;align-items:center;
+}
+.ctrl-row.show{display:flex}
+.ctrl-row select{
+  flex:1;background:#0f1117;border:1px solid #334155;
+  color:#e2e8f0;padding:5px 8px;border-radius:6px;font-size:.78rem;
+  min-width:80px;
+}
+.ctrl-row button{
+  background:#3b82f6;color:#fff;border:none;
+  padding:5px 13px;border-radius:6px;
+  cursor:pointer;font-size:.78rem;font-weight:600;
+  white-space:nowrap;
+}
+.ctrl-row button.g{background:#059669}
+.ctrl-row button.g:hover{background:#047857}
+</style>
+
+<!-- Bubble -->
+<button id="cb" title="Trip Assistant">🤖</button>
+
+<!-- Panel -->
+<div id="cp">
+  <div id="cp-head">
+    <div class="av">🤖</div>
+    <div style="flex:1">
+      <h3>Trip Assistant</h3>
+      <p>● AI-powered replanning</p>
+    </div>
+    <button id="cp-x">✕</button>
+  </div>
+
+  <div id="cp-msgs"></div>
+
+  <div id="cp-choices">
+    <div class="cl">What would you like to do?</div>
+    <div class="cg">
+      <button class="cbtn" id="c-weather"  onclick="cWeather()">🌧 Check Weather &amp; Replan</button>
+      <button class="cbtn" id="c-extend"   onclick="cExtendPrompt()">➕ Extend My Day</button>
+      <button class="cbtn" id="c-swap"     onclick="cSwapPrompt()">🔄 Swap Two Days</button>
+      <button class="cbtn" id="c-summary"  onclick="cSummary()">📋 Summarize Plan</button>
+      <button class="cbtn" id="c-unsched"  onclick="cUnscheduled()">📌 Unscheduled Places</button>
+    </div>
+
+    <!-- Extend controls -->
+    <div class="ctrl-row" id="ext-row">
+      <select id="ext-day"></select>
+      <select id="ext-slot">
+        <option value="morning">🌅 Morning</option>
+        <option value="afternoon">☀️ Afternoon</option>
+        <option value="evening" selected>🌇 Evening</option>
+        <option value="night">🌙 Night</option>
+      </select>
+      <select id="ext-mins">
+        <option value="30">+30 min</option>
+        <option value="60" selected>+1 hr</option>
+        <option value="90">+90 min</option>
+        <option value="120">+2 hrs</option>
+      </select>
+      <button class="g" onclick="cExtendConfirm()">➕ Go</button>
+      <button style="background:#374151" onclick="cHideRows()">✕</button>
+    </div>
+
+    <!-- Swap controls -->
+    <div class="ctrl-row" id="swp-row">
+      <select id="swp-a"></select>
+      <span style="color:#64748b;font-size:.9rem;flex-shrink:0">↔</span>
+      <select id="swp-b"></select>
+      <button onclick="cSwapConfirm()">🔄 Swap</button>
+      <button style="background:#374151" onclick="cHideRows()">✕</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ── Open / Close ──────────────────────────────────────
+  const bubble = document.getElementById('cb')
+  const panel  = document.getElementById('cp')
+  const msgs   = document.getElementById('cp-msgs')
+
+  function openChat(){
+    panel.classList.add('show')
+    if(msgs.children.length === 0){
+      botMsg(
+        `👋 Hi! I'm your <strong>Trip Assistant</strong>.<br/>
+         I can replan for <strong>weather</strong>, extend your day,
+         swap days, and more.<br/><br/>
+         <span style="color:#64748b">Generate &amp; save an itinerary first,
+         then pick an option below.</span>`
+      )
+    }
+  }
+  function closeChat(){ panel.classList.remove('show'); cHideRows() }
+  function toggleChat(){ panel.classList.contains('show') ? closeChat() : openChat() }
+
+  bubble.addEventListener('click', toggleChat)
+  document.getElementById('cp-x').addEventListener('click', closeChat)
+  document.addEventListener('keydown', e => { if(e.key==='Escape') closeChat() })
+
+  // ── Message helpers ───────────────────────────────────
+  function botMsg(html, changes){
+    document.getElementById('cp-typing')?.remove()
+    let extra = ''
+    if(changes?.length){
+      extra = changes.map(c =>
+        `<div class="chg">
+          ❌ <span style="text-decoration:line-through;color:#ef4444">${c.original}</span>
+          → <span style="color:#34d399">${c.replacement||'—'}</span><br/>
+          <span style="color:#64748b">${c.reason||''}</span>
+        </div>`
+      ).join('')
+    }
+    const d = document.createElement('div')
+    d.className = 'cm'
+    d.innerHTML = `<div class="cm-av">🤖</div>
+      <div class="bbl">${html}${extra}</div>`
+    msgs.appendChild(d)
+    msgs.scrollTop = msgs.scrollHeight
+  }
+
+  function userMsg(txt){
+    const d = document.createElement('div')
+    d.className = 'cm usr'
+    d.innerHTML = `<div class="bbl">${txt}</div>`
+    msgs.appendChild(d)
+    msgs.scrollTop = msgs.scrollHeight
+  }
+
+  function showTyping(){
+    document.getElementById('cp-typing')?.remove()
+    const d = document.createElement('div')
+    d.id = 'cp-typing'; d.className = 'cm'
+    d.innerHTML = `<div class="cm-av">🤖</div>
+      <div class="bbl">
+        <div class="typing-dots">
+          <span></span><span></span><span></span>
+        </div>
+      </div>`
+    msgs.appendChild(d)
+    msgs.scrollTop = msgs.scrollHeight
+  }
+
+  function disableAll(on){
+    document.querySelectorAll('.cbtn').forEach(b => b.disabled = on)
+  }
+
+  function guard(){
+    if(typeof _lastItinerary === 'undefined' || !_lastItinerary){
+      botMsg('⚠️ No itinerary loaded. Please <strong>Generate</strong> and <strong>Save</strong> first.')
+      return false
+    }
+    return true
+  }
+
+  // ── Hide inline control rows ──────────────────────────
+  window.cHideRows = function(){
+    document.getElementById('ext-row').classList.remove('show')
+    document.getElementById('swp-row').classList.remove('show')
+  }
+
+  // ─────────────────────────────────────────────────────
+  // CHOICE 1 — Weather Replan
+  // ─────────────────────────────────────────────────────
+  window.cWeather = async function(){
+    if(!guard()) return
+    cHideRows()
+    userMsg('🌧 Check weather &amp; replan my trip')
+    showTyping(); disableAll(true)
+    const dest  = _lastItinerary?.meta?.destination || ''
+    const days  = _lastItinerary?.meta?.days || 1
+    const dates = _lastItinerary?.meta?.travel_dates || null
+    try{
+      const r = await fetch('/api/replan/weather',{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({itinerary:_lastItinerary,destination:dest,travel_dates:dates,days})
+      })
+      const d = await r.json(); if(!r.ok) throw d
+      if(d.no_bad_weather){
+        botMsg(`☀️ <strong>All clear!</strong> No bad weather for <strong>${dest}</strong> — outdoor stops are safe.`)
+      } else {
+        const bHTML = (d.banners||[]).map(b=>{
+          const col = b.type==='warning'?'#fb923c':b.type==='warn_no_alt'?'#fbbf24':'#93c5fd'
+          return `<div style="margin:4px 0;padding:4px 8px;background:#0f1117;border-radius:5px;font-size:.77rem;color:${col}">
+            ${b.type==='warning'?'🌧':'⚠️'} ${b.message}</div>`
+        }).join('')
+        if(d.total_replaced > 0){
+          _lastItinerary = d.updated_itinerary
+          if(typeof renderItinerary === 'function') renderItinerary(d.updated_itinerary, 0)
+          if(typeof _markDirty === 'function') _markDirty()
+          botMsg(`🌧 <strong>Done!</strong><br/>${bHTML}<br/>
+            <span style="color:#34d399">✅ ${d.total_replaced} stop${d.total_replaced>1?'s':''} moved indoors</span>`,
+            d.changes||[])
+        } else {
+          botMsg(`🌧 <strong>Weather checked</strong><br/>${bHTML}<br/>
+            <span style="color:#fb923c">No automatic swaps available — check manually</span>`)
+        }
+      }
+    }catch(e){ botMsg(`❌ Failed: ${e.detail?.msg||e.message||JSON.stringify(e)}`) }
+    finally{ disableAll(false) }
+  }
+
+  // ─────────────────────────────────────────────────────
+  // CHOICE 2 — Extend My Day
+  // ─────────────────────────────────────────────────────
+  window.cExtendPrompt = function(){
+    if(!guard()) return
+    cHideRows()
+    const row = document.getElementById('ext-row')
+    row.classList.add('show')
+    const days = _lastItinerary?.meta?.days || 1
+    const sel  = document.getElementById('ext-day')
+    sel.innerHTML = ''
+    for(let i=1;i<=days;i++) sel.innerHTML += `<option value="${i}">Day ${i}</option>`
+    userMsg('➕ Extend my day')
+    botMsg('📅 Pick a <strong>day, slot</strong> and <strong>extra time</strong> below:')
+  }
+
+  window.cExtendConfirm = async function(){
+    const day  = +document.getElementById('ext-day').value
+    const slot = document.getElementById('ext-slot').value
+    const mins = +document.getElementById('ext-mins').value
+    cHideRows()
+    userMsg(`➕ Extend Day ${day} — ${slot} by ${mins} min`)
+    showTyping(); disableAll(true)
+    try{
+      const r = await fetch('/api/replan/extend-slot',{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          itinerary: _lastItinerary, day, slot, extra_mins: mins,
+          destination: _lastItinerary?.meta?.destination||''
+        })
+      })
+      const d = await r.json(); if(!r.ok) throw d
+      if(d.success){
+        _lastItinerary = d.updated_itinerary
+        if(typeof renderItinerary === 'function') renderItinerary(d.updated_itinerary, 0)
+        if(typeof _markDirty === 'function') _markDirty()
+        const a = d.added
+        botMsg(`✅ <strong>${d.message}</strong>
+          <div style="margin-top:7px;padding:8px;background:#0f1117;
+            border:1px solid #065f46;border-radius:6px;font-size:.78rem">
+            📍 <strong>${a.place_name}</strong><br/>
+            <span style="color:#64748b">🏷️ ${a.category||'—'} &nbsp;
+              ⏱ ${a.duration_hrs}h</span><br/>
+            <span style="color:#34d399">🕐 ${a.start_time} – ${a.end_time}</span>
+            ${a.tip?`<br/><span style="color:#94a3b8;font-style:italic">💡 ${a.tip}</span>`:''}
+          </div>`)
+      } else {
+        botMsg(`⚠️ ${d.message}`)
+      }
+    }catch(e){ botMsg(`❌ Failed: ${e.detail?.msg||e.message||JSON.stringify(e)}`) }
+    finally{ disableAll(false) }
+  }
+
+  // ─────────────────────────────────────────────────────
+  // CHOICE 3 — Swap Days
+  // ─────────────────────────────────────────────────────
+  window.cSwapPrompt = function(){
+    if(!guard()) return
+    cHideRows()
+    const row  = document.getElementById('swp-row')
+    row.classList.add('show')
+    const days = _lastItinerary?.meta?.days || 1
+    const sa   = document.getElementById('swp-a')
+    const sb   = document.getElementById('swp-b')
+    sa.innerHTML = ''; sb.innerHTML = ''
+    for(let i=1;i<=days;i++){
+      sa.innerHTML += `<option value="${i}">Day ${i}</option>`
+      sb.innerHTML += `<option value="${i}"${i===2?' selected':''}>Day ${i}</option>`
+    }
+    userMsg('🔄 Swap two days')
+    botMsg('📅 Pick the <strong>two days</strong> to swap below:')
+  }
+
+  window.cSwapConfirm = async function(){
+    const da = +document.getElementById('swp-a').value
+    const db = +document.getElementById('swp-b').value
+    if(da === db){ botMsg('⚠️ Pick two <strong>different</strong> days.'); return }
+    cHideRows()
+    userMsg(`🔄 Swap Day ${da} ↔ Day ${db}`)
+    showTyping(); disableAll(true)
+    try{
+      const r = await fetch('/api/replan/swap-days',{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          itinerary: _lastItinerary, day_a: da, day_b: db,
+          travel_dates: _lastItinerary?.meta?.travel_dates||null
+        })
+      })
+      const d = await r.json(); if(!r.ok) throw d
+      _lastItinerary = d.updated_itinerary
+      if(typeof renderItinerary === 'function') renderItinerary(d.updated_itinerary, 0)
+      if(typeof _markDirty === 'function') _markDirty()
+      let cx = ''
+      if(d.conflicts?.length){
+        cx = `<div style="margin-top:8px;padding:8px;background:#450a0a;
+          border:1px solid #7f1d1d;border-radius:6px;font-size:.76rem;color:#fca5a5">
+          ⚠️ <strong>${d.conflicts.length} conflict${d.conflicts.length>1?'s':''}:</strong><br/>
+          ${d.conflicts.map(c=>`• <strong>${c.place_name}</strong> — ${c.reason}`).join('<br/>')}
+        </div>`
+      }
+      botMsg(`🔄 <strong>${d.message}</strong>${cx}`)
+    }catch(e){ botMsg(`❌ Failed: ${e.detail?.msg||e.message||JSON.stringify(e)}`) }
+    finally{ disableAll(false) }
+  }
+
+  // ─────────────────────────────────────────────────────
+  // CHOICE 4 — Summarize
+  // ─────────────────────────────────────────────────────
+  window.cSummary = function(){
+    if(!guard()) return
+    cHideRows()
+    userMsg('📋 Summarize my plan')
+    const m = _lastItinerary?.meta||{}
+    const byDay = {}
+    ;(_lastItinerary?.itinerary||[]).forEach(s=>{
+      (byDay[s.day]=byDay[s.day]||[]).push(s)
+    })
+    let html = `📍 <strong>${m.destination}</strong> — ${m.days}d | ${m.travel_type} | ${m.budget}<br/><br/>`
+    Object.entries(byDay).sort((a,b)=>+a[0]-+b[0]).forEach(([d,ss])=>{
+      html += `<strong style="color:#fff">Day ${d}</strong><br/>`
+      ss.sort((a,b)=>(a.start_time||'')>(b.start_time||'')?1:-1)
+        .forEach(s=>{
+          const fee = s.entry_fee===0?'Free':(s.entry_fee?`₹${s.entry_fee}`:'')
+          const flag= s.weather_replaced?'🌧':s.added_via_extend?'➕':s.swapped?'🔄':''
+          html += `&nbsp;&nbsp;${flag} <span style="color:#64748b">${s.start_time}</span> `
+          html += `<strong>${s.place_name}</strong>`
+          if(fee) html += ` <span style="color:#93c5fd;font-size:.74rem">(${fee})</span>`
+          html += '<br/>'
+        })
+      html += '<br/>'
+    })
+    const u = _lastItinerary?.unscheduled||[]
+    if(u.length) html += `<span style="color:#fb923c">⚠️ ${u.length} unscheduled</span>`
+    botMsg(html)
+  }
+
+  // ─────────────────────────────────────────────────────
+  // CHOICE 5 — Unscheduled
+  // ─────────────────────────────────────────────────────
+  window.cUnscheduled = function(){
+    if(!guard()) return
+    cHideRows()
+    userMsg("📌 What's unscheduled?")
+    const u = _lastItinerary?.unscheduled||[]
+    if(!u.length){ botMsg('🎉 <strong>All places are scheduled!</strong>'); return }
+    let html = `📌 <strong>${u.length} unscheduled:</strong><br/><br/>`
+    u.forEach(p=>{
+      const fee = p.entry_fee===0?'Free':(p.entry_fee?`₹${p.entry_fee}`:'')
+      html += `<div style="margin-bottom:7px;padding:7px 9px;
+        background:#0f1117;border:1px solid #1e293b;border-radius:6px">
+        <strong>${p.place_name}</strong>
+        ${fee?`<span style="float:right;font-size:.72rem;color:#93c5fd">${fee}</span>`:''}
+        <div style="font-size:.73rem;color:#64748b;margin-top:2px">
+          🏷️ ${p.category||'—'} &nbsp; ⏱ ${p.duration_hrs}h &nbsp; best: ${p.best_slot||'any'}
+        </div>
+        ${p.tip?`<div style="font-size:.71rem;color:#94a3b8;margin-top:2px;font-style:italic">💡 ${p.tip}</div>`:''}
+      </div>`
+    })
+    botMsg(html)
+  }
+
+})() // ← IIFE: entire chat is self-contained, zero conflicts
+</script>
+
+</body>
+
+</html>
