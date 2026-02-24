@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Hotels — AI Tourism Planner</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh}
+
+    header{background:linear-gradient(135deg,#1a1f2e,#252d3d);padding:16px 32px;border-bottom:1px solid #2d3748;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    header h1{font-size:1.2rem;font-weight:700;color:#fff}
+    .chip{font-size:.72rem;padding:2px 9px;border-radius:99px;font-weight:600}
+    .back-btn{margin-left:auto;background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:6px 14px;border-radius:7px;cursor:pointer;font-size:.8rem;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+    .back-btn:hover{background:#334155;color:#e2e8f0}
+
+    .steps{display:flex;align-items:center;padding:18px 32px;background:#161b27;border-bottom:1px solid #2d3748;overflow-x:auto;gap:0}
+    .step{display:flex;align-items:center;gap:8px;white-space:nowrap}
+    .step-num{width:26px;height:26px;border-radius:50%;background:#1e293b;border:2px solid #334155;color:#64748b;font-size:.75rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .step-label{font-size:.8rem;color:#64748b;font-weight:500}
+    .step.active .step-num{background:#3b82f6;border-color:#3b82f6;color:#fff}
+    .step.active .step-label{color:#e2e8f0;font-weight:600}
+    .step.done .step-num{background:#059669;border-color:#059669;color:#fff}
+    .step.done .step-label{color:#34d399}
+    .step-arrow{color:#334155;margin:0 10px;font-size:.9rem}
+
+    .status-bar{display:flex;align-items:center;gap:10px;padding:8px 32px;background:#161b27;border-bottom:1px solid #1e293b;font-size:.78rem}
+    #dot{width:8px;height:8px;border-radius:50%;background:#ef4444;flex-shrink:0}
+    #dot.on{background:#22c55e}
+    #stxt{color:#94a3b8}
+
+    main{padding:24px 32px;max-width:960px;margin:0 auto}
+    .section{display:none}
+    .section.active{display:block}
+
+    .card{background:#1a1f2e;border:1px solid #2d3748;border-radius:12px;padding:22px;margin-bottom:18px}
+    .card h2{font-size:.95rem;font-weight:600;margin-bottom:14px;color:#e2e8f0;display:flex;align-items:center;gap:8px}
+    .card p.sub{font-size:.8rem;color:#64748b;margin-bottom:14px;line-height:1.5}
+
+    .fr{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+    .fr.s{grid-template-columns:1fr}
+    .fr.t{grid-template-columns:1fr 1fr 1fr}
+    label{font-size:.77rem;color:#94a3b8;display:block;margin-bottom:4px}
+    input,select{width:100%;background:#0f1117;border:1px solid #334155;color:#e2e8f0;padding:8px 11px;border-radius:7px;font-size:.84rem;outline:none;transition:.2s}
+    input:focus,select:focus{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.12)}
+    input[readonly]{background:#1e293b;color:#64748b;cursor:default}
+
+    .btn{background:#3b82f6;color:#fff;border:none;padding:9px 20px;border-radius:7px;cursor:pointer;font-size:.86rem;font-weight:600;display:inline-flex;align-items:center;gap:7px;transition:.2s}
+    .btn:hover{background:#2563eb}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .btn-green{background:#059669}.btn-green:hover{background:#047857}
+    .btn-yellow{background:#d97706}.btn-yellow:hover{background:#b45309}
+    .btn-gray{background:#374151;color:#e2e8f0}.btn-gray:hover{background:#4b5563}
+    .btn-teal{background:#0f766e}.btn-teal:hover{background:#0d6460}
+    .btn-sm{padding:5px 12px;font-size:.76rem;border-radius:6px;border:none;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:4px;transition:.2s}
+
+    .rmeta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .badge{font-size:.71rem;padding:3px 9px;border-radius:99px;font-weight:600}
+    .ok{background:#064e3b;color:#34d399}
+    .err{background:#450a0a;color:#f87171}
+    .info{background:#1e3a5f;color:#93c5fd}
+    .warn{background:#451a03;color:#fb923c}
+
+    .warn-banner{background:#451a03;border:1px solid #92400e;border-radius:7px;padding:9px 13px;margin-bottom:10px;font-size:.81rem;color:#fb923c}
+    .ok-banner{background:#064e3b;border:1px solid #065f46;border-radius:7px;padding:9px 13px;margin-bottom:10px;font-size:.81rem;color:#34d399}
+
+    .itin-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+    .meta-pill{background:#1e293b;border:1px solid #334155;border-radius:7px;padding:6px 12px;font-size:.78rem;color:#94a3b8}
+    .meta-pill strong{color:#e2e8f0}
+
+    .day-strip{background:#0f1117;border:1px solid #1e293b;border-radius:8px;padding:10px 14px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start}
+    .day-num{background:#1e3a5f;color:#93c5fd;font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:6px;flex-shrink:0;margin-top:2px}
+    .day-places{font-size:.8rem;color:#94a3b8;line-height:1.6}
+    .day-places strong{color:#e2e8f0}
+
+    .phase-card{background:#0f1117;border:1px solid #1e293b;border-radius:10px;padding:16px;margin-bottom:18px}
+    .phase-title{font-size:.95rem;font-weight:700;color:#fff;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+    /* Hotel selectable cards */
+    .hotel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:12px}
+    .hotel-card{background:#1a1f2e;border:2px solid #1e293b;border-radius:10px;padding:14px;transition:border-color .2s,box-shadow .2s;cursor:default}
+    .hotel-card:hover{border-color:#3b82f6}
+    .hotel-card.hotel-selected{border-color:#059669;box-shadow:0 0 0 2px rgba(5,150,105,.15)}
+
+    .phase-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+    .phase-pill{background:#1e293b;border:2px solid #334155;color:#94a3b8;padding:7px 16px;border-radius:8px;cursor:pointer;font-size:.82rem;font-weight:600;transition:.2s}
+    .phase-pill.selected{border-color:#3b82f6;color:#93c5fd;background:#1e3a5f}
+    .phase-pill:hover:not(.selected){border-color:#475569;color:#e2e8f0}
+
+    .timeline{margin-top:10px}
+    .tl-stop{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}
+    .tl-time{min-width:72px;text-align:right;flex-shrink:0}
+    .tl-time .t{color:#3b82f6;font-size:.82rem;font-weight:700;font-family:monospace}
+    .tl-time .e{color:#475569;font-size:.7rem;font-family:monospace}
+    .tl-line{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+    .tl-dot{width:10px;height:10px;border-radius:50%;background:#3b82f6;flex-shrink:0;margin-top:4px}
+    .tl-bar{width:2px;flex:1;background:#1e293b;margin:3px 0;min-height:20px}
+    .tl-body{flex:1;background:#0f1117;border:1px solid #1e293b;border-radius:7px;padding:9px 12px;margin-bottom:2px}
+    .tl-name{font-weight:600;font-size:.87rem;color:#e2e8f0}
+    .tl-meta{font-size:.73rem;color:#64748b;margin-top:3px}
+
+    .raw-toggle{font-size:.74rem;color:#3b82f6;cursor:pointer;margin-top:10px;display:inline-block}
+    .raw-json{margin-top:7px;background:#0a0e18;border:1px solid #1e293b;border-radius:7px;padding:12px;font-family:monospace;font-size:.73rem;white-space:pre-wrap;color:#86efac;max-height:280px;overflow-y:auto;display:none}
+
+    .spinner{width:13px;height:13px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .empty{color:#475569;font-size:.84rem;text-align:center;padding:28px 0}
+    .nav-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+  </style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:1.3rem">🏨</div>
+  <h1>Hotels &amp; Check-in</h1>
+  <span class="chip" style="background:#0f766e">AI Tourism Planner</span>
+  <a class="back-btn" href="/test">← Back to Planner</a>
+</header>
+
+<div class="steps">
+  <div class="step active" id="st0">
+    <div class="step-num">1</div>
+    <div class="step-label">Load Itinerary</div>
+  </div>
+  <div class="step-arrow">›</div>
+  <div class="step" id="st1">
+    <div class="step-num">2</div>
+    <div class="step-label">Find Hotels</div>
+  </div>
+  <div class="step-arrow">›</div>
+  <div class="step" id="st2">
+    <div class="step-num">3</div>
+    <div class="step-label">Check-in</div>
+  </div>
+  <div class="step-arrow">›</div>
+  <div class="step" id="st3">
+    <div class="step-num">4</div>
+    <div class="step-label">Check-out</div>
+  </div>
+</div>
+
+<div class="status-bar">
+  <div id="dot"></div>
+  <span id="stxt">Checking server...</span>
+</div>
+
+<main>
+
+  <!-- ═══ STEP 1 — Load Itinerary ═══ -->
+  <div class="section active" id="sec0">
+    <div class="card">
+      <h2>📂 Load Your Saved Itinerary</h2>
+      <p class="sub">Enter the itinerary ID you received after saving your plan. Hotels will be suggested automatically after loading.</p>
+      <div class="fr s">
+        <div>
+          <label>Itinerary ID</label>
+          <input id="itin-id" placeholder="e.g. abc123xyz — paste your saved ID here" />
+        </div>
+      </div>
+      <div class="nav-row">
+        <button class="btn btn-teal" id="loadb" onclick="loadItinerary()">
+          <span id="loadi">📂</span> Load &amp; Find Hotels
+        </button>
+        <span id="load-err" style="font-size:.78rem;color:#f87171"></span>
+      </div>
+    </div>
+    <div id="load-result"></div>
+  </div>
+
+  <!-- ═══ STEP 2 — Hotels ═══ -->
+  <div class="section" id="sec1">
+    <div class="card">
+      <h2>🗺️ Your Itinerary</h2>
+      <div id="itin-summary"></div>
+    </div>
+    <div class="card">
+      <h2>🏨 Suggested Hotels</h2>
+      <p class="sub">Best central hotel per travel phase. Click <strong>Select</strong> on any hotel to choose it for check-in/checkout.</p>
+      <div id="hotel-phases"><div class="empty"><span class="spinner" style="display:inline-block;margin-right:8px"></span>Finding hotels...</div></div>
+    </div>
+    <div class="nav-row" style="margin-bottom:18px">
+      <button class="btn" onclick="goStep(2)">Next → Check-in Replan</button>
+      <button class="btn btn-gray btn-sm" onclick="goStep(0)">← Change ID</button>
+    </div>
+  </div>
+
+  <!-- ═══ STEP 3 — Check-in ═══ -->
+  <div class="section" id="sec2">
+    <div class="card">
+      <h2>🔑 Check-in Replan</h2>
+      <p class="sub">Arrived late at your hotel? Enter your actual check-in time. The system will warn you if it clashes with a scheduled visit and replan the remaining stops.</p>
+
+      <p style="font-size:.78rem;color:#64748b;margin-bottom:10px">Select your hotel phase:</p>
+      <div class="phase-pills" id="ci-phase-pills"></div>
+
+      <div class="fr t">
+        <div>
+          <label>Phase</label>
+          <input id="ci-phase" type="number" min="1" value="1" readonly />
+        </div>
+        <div>
+          <label>Day number</label>
+          <input id="ci-day" type="number" min="1" value="1"
+                 onchange="validateTime('ci')" />
+        </div>
+        <div>
+          <label>Actual check-in time</label>
+          <input id="ci-time" type="time" value="14:30"
+                 oninput="validateTime('ci')" />
+          <div id="ci-time-warn" style="margin-top:6px;font-size:.78rem;display:none"></div>
+        </div>
+      </div>
+
+      <div class="nav-row">
+        <button class="btn btn-yellow" id="cib" onclick="doCheckin()">
+          <span id="cii">🔑</span> Replan After Check-in
+        </button>
+        <button class="btn btn-gray btn-sm" onclick="goStep(1)">← Back to Hotels</button>
+      </div>
+    </div>
+    <div id="ci-result"></div>
+    <div class="nav-row" style="margin-top:4px">
+      <button class="btn btn-gray btn-sm" id="ci-next-btn" style="display:none"
+              onclick="goStep(3)">Next → Check-out Replan ›</button>
+    </div>
+  </div>
+
+  <!-- ═══ STEP 4 — Check-out ═══ -->
+  <div class="section" id="sec3">
+    <div class="card">
+      <h2>🧳 Check-out Replan</h2>
+      <p class="sub">Checking out mid-day? Enter your actual checkout time. The system will warn you if it clashes with a scheduled visit and add a travel buffer to the next phase.</p>
+
+      <p style="font-size:.78rem;color:#64748b;margin-bottom:10px">Select your hotel phase:</p>
+      <div class="phase-pills" id="co-phase-pills"></div>
+
+      <div class="fr t">
+        <div>
+          <label>Phase</label>
+          <input id="co-phase" type="number" min="1" value="1" readonly />
+        </div>
+        <div>
+          <label>Day number</label>
+          <input id="co-day" type="number" min="1" value="1"
+                 onchange="validateTime('co')" />
+        </div>
+        <div>
+          <label>Actual checkout time</label>
+          <input id="co-time" type="time" value="11:00"
+                 oninput="validateTime('co')" />
+          <div id="co-time-warn" style="margin-top:6px;font-size:.78rem;display:none"></div>
+        </div>
+      </div>
+
+      <div class="nav-row">
+        <button class="btn btn-green" id="cob" onclick="doCheckout()">
+          <span id="coi">🧳</span> Replan After Checkout
+        </button>
+        <button class="btn btn-gray btn-sm" onclick="goStep(2)">← Back to Check-in</button>
+      </div>
+    </div>
+    <div id="co-result"></div>
+    <div style="margin-top:14px">
+      <button class="btn btn-gray btn-sm" onclick="goStep(0)">🔄 Load a different itinerary</button>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  // ═══════════════════════════════════════════════════
+  // CONFIG
+  // ═══════════════════════════════════════════════════
+  const BASE = 'http://localhost:8000'
+
+  // ═══════════════════════════════════════════════════
+  // STATE
+  // ═══════════════════════════════════════════════════
+  let _itinerary    = null
+  let _itinId       = null
+  let _phases       = []
+  const _selected   = {}   // { phaseIndex: hotelName }
+
+  // ═══════════════════════════════════════════════════
+  // BOOT
+  // ═══════════════════════════════════════════════════
+  window.addEventListener('DOMContentLoaded', () => {
+    ping()
+    const savedId = localStorage.getItem('hotelItinId')
+    if (savedId) {
+      document.getElementById('itin-id').value = savedId
+      localStorage.removeItem('hotelItinId')
+      loadItinerary()
+    }
+  })
+
+  async function ping() {
+    const dot = document.getElementById('dot')
+    const txt = document.getElementById('stxt')
+    try {
+      const r = await fetch(BASE + '/health')
+      const d = await r.json()
+      dot.className = 'on'
+      txt.textContent = `✅ Online — ${d.llm || ''} | v${d.version || ''}`
+    } catch {
+      dot.className = ''
+      txt.textContent = '❌ Offline — run: uvicorn main:app --reload'
+    }
+  }
+
+  // ═══════════════════════════════════════════════════
+  // STEP NAVIGATION
+  // ═══════════════════════════════════════════════════
+  function goStep(i) {
+    document.querySelectorAll('.section').forEach((s, j) => s.classList.toggle('active', i === j))
+    document.querySelectorAll('.step').forEach((s, j) => {
+      s.classList.remove('active', 'done')
+      if (j < i)  s.classList.add('done')
+      if (j === i) s.classList.add('active')
+    })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  // ═══════════════════════════════════════════════════
+  // HELPERS
+  // ═══════════════════════════════════════════════════
+  function setLoad(bid, iid, on, lbl = '') {
+    const b = document.getElementById(bid)
+    const ic = document.getElementById(iid)
+    if (!b) return
+    b.disabled = on
+    if (on) { ic.className = 'spinner'; ic.textContent = '' }
+    else    { ic.className = '';        ic.textContent = lbl }
+  }
+
+  function metaBar(ok, ms, extras = '') {
+    return `<div class="rmeta">
+      <span class="badge ${ok ? 'ok' : 'err'}">${ok ? '✅ Success' : '❌ Error'}</span>
+      <span class="badge info">⏱ ${ms}ms</span>${extras}
+    </div>`
+  }
+
+  function rawToggle(id) {
+    const el = document.getElementById('rj-' + id)
+    if (el) el.style.display = el.style.display === 'block' ? 'none' : 'block'
+  }
+
+  function fmtTime(t) { return t || '—' }
+
+  // ═══════════════════════════════════════════════════
+  // STEP 1 — Load Itinerary
+  // ═══════════════════════════════════════════════════
+  async function loadItinerary() {
+    const id = document.getElementById('itin-id').value.trim()
+    if (!id) {
+      document.getElementById('load-err').textContent = '⚠️ Paste an itinerary ID first'
+      return
+    }
+    document.getElementById('load-err').textContent = ''
+    setLoad('loadb', 'loadi', true)
+    const t0 = Date.now()
+    try {
+      const r   = await fetch(`${BASE}/api/itinerary/${encodeURIComponent(id)}`)
+      const raw = await r.json()
+      const ms  = Date.now() - t0
+      if (!r.ok) throw new Error(`HTTP ${r.status}: ${JSON.stringify(raw.detail || raw)}`)
+
+      let saved = null
+      if      (raw.itinerary?.meta)            saved = raw.itinerary
+      else if (raw.itinerary?.itinerary?.meta) saved = raw.itinerary.itinerary
+      else if (raw.meta)                       saved = raw
+      else throw new Error('Cannot find itinerary data in response')
+
+      if (!saved.meta || !Array.isArray(saved.itinerary))
+        throw new Error('Missing meta or itinerary array')
+
+      _itinerary = saved
+      _itinId    = id
+
+      document.getElementById('load-result').innerHTML =
+        `<div class="ok-banner">✅ Loaded in ${ms}ms —
+         <strong>${saved.meta.destination}</strong> ·
+         ${saved.meta.days} day(s) · ${saved.itinerary.length} stops</div>`
+
+      renderItinSummary(saved)
+      goStep(1)
+      suggestHotels(saved)
+
+    } catch(e) {
+      document.getElementById('load-result').innerHTML =
+        `<div class="warn-banner"><strong>❌ Load failed</strong><br/>
+         <span style="font-size:.76rem;font-family:monospace">${e.message}</span></div>`
+    } finally {
+      setLoad('loadb', 'loadi', false, '📂 Load & Find Hotels')
+    }
+  }
+
+  // ═══════════════════════════════════════════════════
+  // STEP 2 — Itinerary Summary
+  // ═══════════════════════════════════════════════════
+  function renderItinSummary(d) {
+    const m = d.meta || {}
+    const byDay = {}
+    d.itinerary.forEach(s => { (byDay[s.day] = byDay[s.day] || []).push(s) })
+
+    let html = `<div class="itin-meta">
+      <div class="meta-pill">🗺️ <strong>${m.destination}</strong></div>
+      <div class="meta-pill">📅 <strong>${m.days}</strong> day(s)</div>
+      <div class="meta-pill">💰 <strong>${m.budget}</strong></div>
+      <div class="meta-pill">👤 <strong>${m.travel_type}</strong></div>
+      <div class="meta-pill">🎭 <strong>${m.mood}</strong></div>
+      <div class="meta-pill">📍 <strong>${d.itinerary.length}</strong> stops</div>
+    </div>`
+
+    Object.entries(byDay).sort((a, b) => +a[0] - +b[0]).forEach(([day, stops]) => {
+      html += `<div class="day-strip">
+        <div class="day-num">Day ${day}</div>
+        <div class="day-places">`
+      stops.forEach((s, i) => {
+        html += `<strong>${s.place_name}</strong>`
+        if (s.start_time) html += ` <span style="color:#475569;font-size:.72rem">${s.start_time}–${s.end_time || ''}</span>`
+        if (i < stops.length - 1) html += ' &nbsp;→&nbsp; '
+      })
+      html += `</div></div>`
+    })
+
+    document.getElementById('itin-summary').innerHTML = html
+  }
+
+  // ═══════════════════════════════════════════════════
+  // STEP 2 — Suggest Hotels
+  // ═══════════════════════════════════════════════════
+  async function suggestHotels(itin) {
+    const m = itin.meta || {}
+    const body = {
+      destination: m.destination || '',
+      days:        m.days        || 1,
+      budget:      m.budget      || 'medium',
+      itinerary:   itin.itinerary || []
+    }
+    document.getElementById('hotel-phases').innerHTML =
+      `<div class="empty"><span class="spinner" style="display:inline-block;margin-right:8px"></span>Finding best hotels...</div>`
+    const t0 = Date.now()
+    try {
+      const r = await fetch(BASE + '/api/hotels/suggest', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(body)
+      })
+      const d  = await r.json()
+      const ms = Date.now() - t0
+      if (!r.ok) throw d
+      _phases = d.stay_phases || []
+      renderHotelPhases(_phases, ms)
+      buildPhasePills()
+    } catch(e) {
+      document.getElementById('hotel-phases').innerHTML =
+        `<div class="warn-banner">❌ Hotel suggest failed: ${JSON.stringify(e.detail || e)}</div>`
+    }
+  }
+
+  // ═══════════════════════════════════════════════════
+  // STEP 2 — Render Hotel Phases with selectable cards
+  // ═══════════════════════════════════════════════════
+  function selectHotel(phaseIdx, hotelName, btn) {
+    _selected[phaseIdx] = hotelName
+    const grid = document.getElementById(`hotel-grid-${phaseIdx}`)
+    grid.querySelectorAll('.hotel-card').forEach(c => {
+      c.classList.remove('hotel-selected')
+      c.querySelector('.select-btn').textContent = 'Select'
+      c.querySelector('.select-btn').style.background = '#374151'
+    })
+    btn.closest('.hotel-card').classList.add('hotel-selected')
+    btn.textContent = '✅ Selected'
+    btn.style.background = '#059669'
+    const badge = document.getElementById(`selected-badge-${phaseIdx}`)
+    if (badge) badge.textContent = `✅ ${hotelName}`
+    document.getElementById('ci-phase').value = phaseIdx + 1
+    document.getElementById('co-phase').value = phaseIdx + 1
+  }
+
+  function renderHotelPhases(phases, ms) {
+    if (!phases.length) {
+      document.getElementById('hotel-phases').innerHTML =
+        `<div class="warn-banner">⚠️ No phases returned. Make sure stops have lat/lon.</div>`
+      return
+    }
+
+    let html = metaBar(true, ms, `<span class="badge info">${phases.length} phase(s)</span>`)
+
+    phases.forEach((ph, i) => {
+      const hotels = ph.hotels_list || []
+
+      // Build display list — real API results OR Groq top pick + alternatives
+      let displayHotels = []
+      if (hotels.length) {
+        displayHotels = hotels
+      } else {
+        if (ph.hotel_name) {
+          displayHotels.push({
+            name:    ph.hotel_name,
+            stars:   ph.stars   || '',
+            address: ph.area_name || '',
+            tag:     '🤖 AI Top Pick'
+          })
+        }
+        ;(ph.alternatives || []).forEach((alt, ai) => {
+          if (alt) displayHotels.push({
+            name:    alt,
+            stars:   '',
+            address: ph.area_name || '',
+            tag:     `🤖 AI Alternative ${ai + 1}`
+          })
+        })
+      }
+
+      html += `
+      <div class="phase-card">
+
+        <div class="phase-title">
+          <span style="background:#1e3a5f;color:#93c5fd;padding:3px 10px;border-radius:6px;font-size:.78rem">
+            Phase ${i + 1}
+          </span>
+          <span>${ph.area_name || ph.hotel_name || 'Hotels'}</span>
+          <span style="font-size:.72rem;color:#64748b;margin-left:4px">
+            Day(s): ${Array.isArray(ph.days) ? ph.days.join(', ') : ph.days}
+          </span>
+        </div>
+
+        ${ph.hotel_name ? `
+        <div style="background:#0f2d1a;border:1px solid #065f46;border-radius:8px;
+                    padding:10px 14px;margin-bottom:14px;font-size:.82rem">
+          <span style="color:#34d399;font-weight:600">🤖 AI Pick: ${ph.hotel_name}</span>
+          ${ph.price_range ? `<span style="color:#64748b;margin-left:10px">💰 ${ph.price_range}</span>` : ''}
+          <br/>
+          ${ph.why ? `<span style="color:#94a3b8;font-size:.76rem">${ph.why}</span>` : ''}
+        </div>` : ''}
+
+        <div id="selected-badge-${i}"
+             style="font-size:.78rem;color:#34d399;margin-bottom:10px;min-height:18px"></div>
+
+        ${displayHotels.length ? `
+        <p style="font-size:.78rem;color:#64748b;margin-bottom:10px">
+          ${hotels.length ? hotels.length + ' hotel(s) found nearby' : 'AI suggested hotels'} —
+          click <strong>Select</strong> to choose yours:
+        </p>
+        <div id="hotel-grid-${i}" class="hotel-grid">
+          ${displayHotels.map((h, hi) => `
+            <div class="hotel-card${hi === 0 ? ' hotel-selected' : ''}">
+              <div style="font-weight:600;font-size:.88rem;color:#e2e8f0;margin-bottom:6px">
+                🏨 ${h.name}
+                ${h.tag ? `<span style="font-size:.68rem;background:#1e3a5f;color:#93c5fd;
+                  padding:2px 7px;border-radius:99px;margin-left:6px;
+                  font-weight:500;vertical-align:middle">${h.tag}</span>` : ''}
+              </div>
+              <div style="font-size:.74rem;color:#64748b;line-height:1.7;margin-bottom:10px">
+                ${h.stars   ? `⭐ ${h.stars} stars<br/>` : ''}
+                ${h.address ? `📍 ${h.address}` : ''}
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <button class="select-btn btn-sm"
+                  onclick="selectHotel(${i}, '${h.name.replace(/'/g, "\\'")}', this)"
+                  style="background:${hi === 0 ? '#059669' : '#374151'};color:#fff;
+                         padding:5px 14px;border-radius:6px;border:none;
+                         cursor:pointer;font-weight:600;font-size:.76rem">
+                  ${hi === 0 ? '✅ Selected' : 'Select'}
+                </button>
+                ${h.lat && h.lon
+                  ? `<a href="https://www.google.com/maps?q=${h.lat},${h.lon}"
+                        target="_blank" style="font-size:.73rem;color:#3b82f6;text-decoration:none">
+                       🗺 Map</a>`
+                  : `<a href="https://www.google.com/maps/search/${encodeURIComponent(h.name + ' ' + (ph.area_name || ''))}"
+                        target="_blank" style="font-size:.73rem;color:#3b82f6;text-decoration:none">
+                       🔍 Search</a>`
+                }
+                <a href="https://www.makemytrip.com/hotels/hotel-listing/?searchText=${encodeURIComponent(h.name)}"
+                   target="_blank" style="font-size:.73rem;color:#f97316;text-decoration:none">
+                  🛒 Book
+                </a>
+              </div>
+            </div>
+          `).join('')}
+        </div>` : `
+        <div class="warn-banner" style="font-size:.78rem">
+          ⚠️ No hotels returned for this area.
+          <a href="https://www.makemytrip.com/hotels/" target="_blank"
+             style="color:#fb923c;margin-left:8px">Search on MakeMyTrip →</a>
+        </div>`}
+
+        ${ph.tip ? `
+        <div style="font-size:.76rem;color:#94a3b8;margin-top:8px">
+          💡 ${ph.tip}
+        </div>` : ''}
+
+      </div>`
+    })
+
+    html += `<span class="raw-toggle" onclick="rawToggle('hs')">{ } Raw JSON</span>
+      <div class="raw-json" id="rj-hs">${JSON.stringify({ stay_phases: phases }, null, 2)}</div>`
+
+    document.getElementById('hotel-phases').innerHTML = html
+
+    // init default selections
+    phases.forEach((ph, i) => {
+      const list = (ph.hotels_list?.length ? ph.hotels_list : null)
+        || (ph.hotel_name ? [{ name: ph.hotel_name }] : [])
+      if (list.length) _selected[i] = list[0].name
+    })
+  }
+
+  // ═══════════════════════════════════════════════════
+  // Phase pills
+  // ═══════════════════════════════════════════════════
+  function buildPhasePills() {
+    if (!_phases.length) return
+    let ciHtml = '', coHtml = ''
+    _phases.forEach((ph, i) => {
+      const label = `Phase ${i + 1} — ${ph.area_name || ph.hotel_name || 'Hotel'}`
+      const days  = Array.isArray(ph.days) ? ph.days : []
+      const pill  = (prefix) => `
+        <div class="phase-pill${i === 0 ? ' selected' : ''}"
+             onclick="selectPhase('${prefix}', ${i + 1}, this)">
+          ${label}
+          ${days.length ? `<br/><span style="font-size:.7rem;color:#64748b">Days ${days.join(', ')}</span>` : ''}
+        </div>`
+      ciHtml += pill('ci')
+      coHtml += pill('co')
+    })
+    document.getElementById('ci-phase-pills').innerHTML = ciHtml
+    document.getElementById('co-phase-pills').innerHTML = coHtml
+    if (_phases[0]?.days?.length) {
+      document.getElementById('ci-day').value = _phases[0].days[0]
+      document.getElementById('co-day').value = _phases[0].days[0]
+    }
+    validateTime('ci')
+    validateTime('co')
+  }
+
+  function selectPhase(prefix, phaseNum, el) {
+    el.closest('.phase-pills').querySelectorAll('.phase-pill')
+      .forEach(p => p.classList.remove('selected'))
+    el.classList.add('selected')
+    document.getElementById(`${prefix}-phase`).value = phaseNum
+    const ph = _phases[phaseNum - 1]
+    if (ph?.days?.length)
+      document.getElementById(`${prefix}-day`).value = ph.days[0]
+    validateTime(prefix)
+  }
+
+  // ═══════════════════════════════════════════════════
+  // TIME VALIDATION
+  // ═══════════════════════════════════════════════════
+  function _toMins(timeStr) {
+    if (!timeStr) return null
+    const [h, m] = timeStr.split(':').map(Number)
+    return h * 60 + m
+  }
+
+  function validateTime(prefix) {
+    const timeInput = document.getElementById(`${prefix}-time`)
+    const dayInput  = document.getElementById(`${prefix}-day`)
+    const warnDiv   = document.getElementById(`${prefix}-time-warn`)
+    const submitBtn = document.getElementById(prefix === 'ci' ? 'cib' : 'cob')
+    if (!timeInput || !warnDiv) return
+
+    const selectedTime = timeInput.value
+    const selectedDay  = parseInt(dayInput?.value || 1)
+    const selectedMins = _toMins(selectedTime)
+    if (!selectedTime || selectedMins === null) {
+      warnDiv.style.display = 'none'
+      return
+    }
+    if (!_itinerary?.itinerary?.length) {
+      warnDiv.style.display = 'none'
+      return
+    }
+
+    const label    = prefix === 'ci' ? 'in' : 'out'
+    const dayStops = _itinerary.itinerary.filter(s =>
+      parseInt(s.day ?? s['day']) === selectedDay
+    )
+
+    if (!dayStops.length) {
+      warnDiv.innerHTML = `
+        <div style="background:#052e16;border:1px solid #065f46;border-radius:7px;padding:9px 12px">
+          <span style="color:#34d399;font-weight:700">✅ No stops on Day ${selectedDay} — free to check ${label}.</span>
+        </div>`
+      warnDiv.style.display = 'block'
+      if (submitBtn) submitBtn.disabled = false
+      return
+    }
+
+    const conflicts = []
+    const nearby    = []
+
+    dayStops.forEach(s => {
+      const name  = s.place_name || 'Unknown place'
+      const start = _toMins(s.start_time)
+      const end   = _toMins(s.end_time)
+      if (start === null || end === null) return
+      if (selectedMins >= start && selectedMins <= end)
+        conflicts.push({ name, start: s.start_time, end: s.end_time })
+      else if (
+        (selectedMins > end   && selectedMins <= end   + 30) ||
+        (selectedMins < start && selectedMins >= start - 30)
+      )
+        nearby.push({ name, start: s.start_time, end: s.end_time })
+    })
+
+    if (conflicts.length) {
+      const list = conflicts.map(c =>
+        `<strong>${c.name}</strong> (${c.start}–${c.end})`).join(', ')
+      warnDiv.innerHTML = `
+        <div style="background:#450a0a;border:1px solid #7f1d1d;border-radius:7px;padding:9px 12px">
+          <div style="color:#f87171;font-weight:700;margin-bottom:4px">
+            ❌ Check-${label} conflicts with a scheduled visit
+          </div>
+          <div style="color:#fca5a5;font-size:.76rem">
+            You're visiting ${list} at this time.<br/>
+            Please choose a <strong>free time slot</strong> before or after your stops.
+          </div>
+        </div>`
+      warnDiv.style.display = 'block'
+      if (submitBtn) submitBtn.disabled = true
+
+    } else if (nearby.length) {
+      const list = nearby.map(c =>
+        `<strong>${c.name}</strong> (${c.start}–${c.end})`).join(', ')
+      warnDiv.innerHTML = `
+        <div style="background:#451a03;border:1px solid #92400e;border-radius:7px;padding:9px 12px">
+          <div style="color:#fb923c;font-weight:700;margin-bottom:4px">
+            ⚠️ Tight schedule — less than 30 min gap
+          </div>
+          <div style="color:#fdba74;font-size:.76rem">
+            ${list} is very close to this time. You can proceed but may feel rushed.
+          </div>
+        </div>`
+      warnDiv.style.display = 'block'
+      if (submitBtn) submitBtn.disabled = false
+
+    } else {
+      const sorted = [...dayStops]
+        .filter(s => s.start_time)
+        .sort((a, b) => _toMins(a.start_time) - _toMins(b.start_time))
+      const before = sorted.filter(s => _toMins(s.end_time)   <= selectedMins).pop()
+      const after  = sorted.find (s => _toMins(s.start_time)  >= selectedMins)
+      const context = [
+        before ? `after <strong>${before.place_name}</strong> ends at ${before.end_time}`    : null,
+        after  ? `before <strong>${after.place_name}</strong> starts at ${after.start_time}` : null,
+      ].filter(Boolean).join(' and ')
+
+      warnDiv.innerHTML = `
+        <div style="background:#052e16;border:1px solid #065f46;border-radius:7px;padding:9px 12px">
+          <div style="color:#34d399;font-weight:700;margin-bottom:${context ? '4px' : '0'}">
+            ✅ Free time — good to check ${label}
+          </div>
+          ${context ? `<div style="color:#86efac;font-size:.76rem">This slot is ${context}.</div>` : ''}
+        </div>`
+      warnDiv.style.display = 'block'
+      if (submitBtn) submitBtn.disabled = false
+    }
+  }
+
+  // ═══════════════════════════════════════════════════
+  // STEP 3 — Check-in
+  // ═══════════════════════════════════════════════════
+  async function doCheckin() {
+    if (!_itinId) { alert('Load an itinerary first'); return }
+    const body = {
+      itinerary_id: _itinId,
+      phase:        +document.getElementById('ci-phase').value,
+      current_day:  +document.getElementById('ci-day').value,
+      checkin_time:  document.getElementById('ci-time').value,
+    }
+    setLoad('cib', 'cii', true)
+    const t0 = Date.now()
+    try {
+      const r = await fetch(BASE + '/api/hotels/checkin', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(body)
+      })
+      const d  = await r.json()
+      const ms = Date.now() - t0
+      if (!r.ok) throw d
+
+      let html = metaBar(true, ms)
+      html += `<div class="ok-banner">✅ ${d.message || 'Replanned successfully'}</div>`
+
+      if (d.updated_day_stops?.length) {
+        html += `<div class="card" style="margin-top:10px">
+          <h2>📅 Replanned Day ${body.current_day} Stops</h2>
+          <p class="sub">Adjusted stops after check-in time (${body.checkin_time}).</p>
+          <div class="timeline">`
+        d.updated_day_stops.forEach((s, i) => {
+          html += `<div class="tl-stop">
+            <div class="tl-time">
+              <div class="t">${fmtTime(s.start_time)}</div>
+              <div class="e">${fmtTime(s.end_time)}</div>
+            </div>
+            <div class="tl-line">
+              <div class="tl-dot" style="background:${i===0?'#059669':'#3b82f6'}"></div>
+              ${i < d.updated_day_stops.length - 1 ? '<div class="tl-bar"></div>' : ''}
+            </div>
+            <div class="tl-body">
+              <div class="tl-name">${s.place_name}</div>
+              <div class="tl-meta">
+                ${s.category          ? `🏷️ ${s.category}` : ''}
+                ${s.duration_hrs      ? ` · ⏱ ${s.duration_hrs}h` : ''}
+                ${s.travel_mins_from_prev ? ` · 🚗 ${s.travel_mins_from_prev}min travel` : ''}
+              </div>
+            </div>
+          </div>`
+        })
+        html += `</div></div>`
+      }
+
+      html += `<span class="raw-toggle" onclick="rawToggle('ci')">{ } Raw JSON</span>
+        <div class="raw-json" id="rj-ci">${JSON.stringify(d, null, 2)}</div>`
+
+      document.getElementById('ci-result').innerHTML = html
+      document.getElementById('ci-next-btn').style.display = 'inline-flex'
+
+    } catch(e) {
+      document.getElementById('ci-result').innerHTML =
+        metaBar(false, Date.now() - t0) +
+        `<div class="warn-banner">${JSON.stringify(e.detail || e, null, 2)}</div>`
+    } finally {
+      setLoad('cib', 'cii', false, '🔑 Replan After Check-in')
+    }
+  }
+
+  // ═══════════════════════════════════════════════════
+  // STEP 4 — Check-out
+  // ═══════════════════════════════════════════════════
+  async function doCheckout() {
+    if (!_itinId) { alert('Load an itinerary first'); return }
+    const body = {
+      itinerary_id:  _itinId,
+      phase:         +document.getElementById('co-phase').value,
+      current_day:   +document.getElementById('co-day').value,
+      checkout_time:  document.getElementById('co-time').value,
+    }
+    setLoad('cob', 'coi', true)
+    const t0 = Date.now()
+    try {
+      const r = await fetch(BASE + '/api/hotels/checkout', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(body)
+      })
+      const d  = await r.json()
+      const ms = Date.now() - t0
+      if (!r.ok) throw d
+
+      let html = metaBar(true, ms)
+      html += `<div class="ok-banner">✅ ${d.message || 'Replanned successfully'}</div>`
+
+      if (d.updated_day_stops?.length) {
+        html += `<div class="card" style="margin-top:10px">
+          <h2>📅 Replanned Next Phase Stops</h2>
+          <p class="sub">Adjusted stops after checkout (${body.checkout_time}) with travel buffer.</p>
+          <div class="timeline">`
+        d.updated_day_stops.forEach((s, i) => {
+          html += `<div class="tl-stop">
+            <div class="tl-time">
+              <div class="t">${fmtTime(s.start_time)}</div>
+              <div class="e">${fmtTime(s.end_time)}</div>
+            </div>
+            <div class="tl-line">
+              <div class="tl-dot" style="background:#059669"></div>
+              ${i < d.updated_day_stops.length - 1 ? '<div class="tl-bar"></div>' : ''}
+            </div>
+            <div class="tl-body">
+              <div class="tl-name">${s.place_name}</div>
+              <div class="tl-meta">
+                ${s.category          ? `🏷️ ${s.category}` : ''}
+                ${s.duration_hrs      ? ` · ⏱ ${s.duration_hrs}h` : ''}
+                ${s.travel_mins_from_prev ? ` · 🚗 ${s.travel_mins_from_prev}min travel` : ''}
+              </div>
+            </div>
+          </div>`
+        })
+        html += `</div></div>`
+      }
+
+      html += `<span class="raw-toggle" onclick="rawToggle('co')">{ } Raw JSON</span>
+        <div class="raw-json" id="rj-co">${JSON.stringify(d, null, 2)}</div>`
+
+      document.getElementById('co-result').innerHTML = html
+
+    } catch(e) {
+      document.getElementById('co-result').innerHTML =
+        metaBar(false, Date.now() - t0) +
+        `<div class="warn-banner">${JSON.stringify(e.detail || e, null, 2)}</div>`
+    } finally {
+      setLoad('cob', 'coi', false, '🧳 Replan After Checkout')
+    }
+  }
+</script>
+</body>
+</html>
